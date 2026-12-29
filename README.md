@@ -590,6 +590,23 @@ diagnostica —útil antes de abrir el PR—. Y antes de un release, `claude plu
 un `description` con `": "` sin comillas rompe el frontmatter entero y la skill carga sin metadata
 (el modelo deja de saber cuándo usarla).
 
+### Nuestro CI
+
+[`ci.yml`](.github/workflows/ci.yml) corre en cada PR, también en los que llegan desde un fork:
+
+| Job | Qué comprueba |
+|---|---|
+| `test` (Ubuntu y Windows, 4 trozos cada uno) | El plugin: en un PR, los tests afectados; en `main`, la suite completa |
+| `wizard` | El paquete de npm, en Ubuntu con la versión mínima de Node y en Windows |
+| `secretos` | gitleaks sobre los commits nuevos |
+| `version` | Que el changeset corresponda a lo que cambia. Solo avisa |
+| `release-pr` · `release` | Solo en `main`: prepara el PR de release y, al fusionarlo, publica la etiqueta y la release |
+
+Todo corre en paralelo y un commit nuevo cancela el run anterior del PR. El código de un PR se ejecuta con un token de
+solo lectura y sin secretos; únicamente los jobs de release pueden escribir, y nunca corren en un fork.
+
+### Probar sin publicar
+
 Prueba local sin publicar: `/plugin marketplace add <ruta-local-del-clon>` en un repo de prueba.
 
 ## Licencia

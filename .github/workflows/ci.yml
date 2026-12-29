@@ -1,15 +1,16 @@
 # CI del motor faro: la suite completa (sintaxis de módulos, manifiestos, gobierno de ramas,
 # digestión/requisitos, guardarraíles).
 #
-# COSTE (#8): en un repo PRIVADO los minutos de Actions se facturan (Ubuntu 1x · Windows 2x). Por eso:
-#   · ESCALONES: Ubuntu primero; Windows solo si Ubuntu pasa, y en Windows el primer fallo cancela el
-#     resto (fail-fast): un fallo ya bloquea el merge, seguir gastando no aporta.
+# REPO PÚBLICO: los minutos de los runners estándar son gratis y cualquiera puede abrir un PR desde un fork. Por eso:
+#   · Ubuntu, Windows y el wizard corren A LA VEZ: quien contribuye ve todos los fallos en una pasada.
+#   · PERMISOS MÍNIMOS: el token solo lee, y los tests no lo conservan en disco. Solo los jobs de release, que
+#     corren en main de ESTE repo y nunca en un fork, pueden escribir. Nada de pull_request_target ni secretos en PR.
 #   · PR = TESTS AFECTADOS (test/run.js --afectados=origin/<base>, scripts/tests-afectados.js): solo los
 #     tests a los que llega el cambio. Seleccion conservadora: si no es fiable, o el cambio toca la
 #     infraestructura de tests o este CI, corre la suite completa.
 #   · main / cola de merge / lanzado a mano = SUITE COMPLETA en Ubuntu y Windows: la red de seguridad.
 #   · Un push nuevo al mismo PR cancela el run anterior; cada job tiene tiempo maximo.
-#   · macOS fuera del CI (10x). Para probarlo a mano: node test/run.js en un Mac.
+#   · macOS no se prueba en el CI. A mano: node test/run.js en un Mac.
 #
 # FARO 3.0 — flujo directo a main: cada PR va a main con auto-merge; este CI es la puerta (los checks
 # obligatorios los fija la regla de la rama, que gestiona devops). VERSIONES CON CHANGESETS: cada PR deja
@@ -25,6 +26,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -35,7 +39,7 @@ env:
   AFECTADOS: ${{ github.event_name == 'pull_request' && format('--afectados=origin/{0}', github.base_ref) || '' }}
 
 jobs:
-  # Escalon 1: barato y rapido. El nombre se mantiene: lo exige la regla de la rama.
+  # Los nombres de los jobs de test se mantienen: los exige la regla de la rama.
   test:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     strategy:
@@ -50,6 +54,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # --afectados necesita la base y el historial para el merge-base
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -57,12 +62,11 @@ jobs:
       # job correria la suite entera. Mismos flags que `npm test`.
       - run: node test/run.js --test-concurrency=1 --trozo=${{ matrix.trozo }}/4 ${{ env.AFECTADOS }}
 
-  # Escalon 2: Windows, solo si Ubuntu paso (rutas, windowsHide, taskkill...).
+  # Windows: rutas, windowsHide, taskkill...
   test-windows:
-    needs: test
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         os: [windows-latest]
         trozo: [1, 2, 3, 4]
@@ -73,10 +77,36 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: node test/run.js --test-concurrency=1 --trozo=${{ matrix.trozo }}/4 ${{ env.AFECTADOS }}
+
+  # Wizard de npm (cli/): su suite va aparte de la del plugin. En Ubuntu, con la version minima de Node que declara.
+  wizard:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: '20.12.0' }
+          - { os: windows-latest, node: '24' }
+    name: wizard (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
 
   # Secretos: gitleaks fijado sobre los commits del PR o del push (el hook local se salta con --no-verify).
   secretos:
@@ -107,6 +137,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -115,11 +146,11 @@ jobs:
           PR_TITULO: ${{ github.event.pull_request.title }}
       - run: node scripts/sync-version.js --check
 
-  # Publicacion automatica: con Ubuntu y Windows en verde en main, tag vX.Y.Z + release con su CHANGELOG
+  # Publicacion automatica: con Ubuntu, Windows y el wizard en verde en main, tag vX.Y.Z + release con su CHANGELOG
   # si la version es nueva. Un merge de docs/chore no cambia la version y no publica nada.
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, test-windows]
+    if: github.repository == 'FernandoTWE/faro-harness' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, test-windows, wizard]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -145,8 +176,8 @@ jobs:
   # Actions aprobar PR, o usa un token de GitHub App). Un PR creado con
   # GITHUB_TOKEN no dispara workflows: se lanza este CI sobre su rama para que tenga los checks.
   release-pr:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, test-windows]
+    if: github.repository == 'FernandoTWE/faro-harness' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, test-windows, wizard]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
