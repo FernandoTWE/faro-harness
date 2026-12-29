@@ -112,7 +112,7 @@ Hay dos modelos válidos y FARO acepta los dos:
 | Modelo | Dónde está la infraestructura | El repo de la app… |
 |---|---|---|
 | **Junto a la app** | `*.tf` en el propio repo (`infra/`) | planifica y aplica la infra y despliega el código |
-| **Central** (como `fractalia.iac` en una organización con política de IaC) | Un repo de IaC con un stack por app, que gestiona otro equipo | **solo construye, publica y despliega**. Los valores que necesita (cuenta, rol, nombres) salen de los *outputs* del stack y se cargan como variables del entorno de la forja |
+| **Central** (como `organizacion.iac` en una organización con política de IaC) | Un repo de IaC con un stack por app, que gestiona otro equipo | **solo construye, publica y despliega**. Los valores que necesita (cuenta, rol, nombres) salen de los *outputs* del stack y se cargan como variables del entorno de la forja |
 
 - **Detección:** sin `*.tf` en el repo y con `faro/config.json > despliegue.infra = "externa"` (opcionalmente con `referencia`: URL o nombre del stack, solo para mostrarla), el diagnóstico **no exige Terraform**. En su lugar comprueba que el CI recibe por variables de entorno lo que necesita.
 - Sin esa clave y sin `*.tf`, el diagnóstico pregunta qué modelo se usa; no supone ninguno.
