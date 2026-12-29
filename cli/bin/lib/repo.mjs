@@ -105,6 +105,14 @@ function comandoDependencias(destino) {
 }
 
 // Inventario read-only de ramas locales. Recibe gitLocal(args)->stdout|null.
+// ¿Dos rutas son la MISMA carpeta? Git devuelve la ruta real; la del usuario puede venir en formato corto
+// de Windows (RUNNER~1) o por un enlace simbólico: se resuelven las dos antes de comparar.
+function mismaCarpeta(a, b) {
+  const real = (p) => { try { return fs.realpathSync.native(p); } catch { return path.resolve(p); } };
+  const igual = (x, y) => path.resolve(x).toLowerCase() === path.resolve(y).toLowerCase();
+  return igual(a, b) || igual(real(a), real(b));
+}
+
 function inventarioRamas(gitLocal) {
   const ramaActual = gitLocal(['rev-parse', '--abbrev-ref', 'HEAD']) || 'main';
   const existe = (b) => gitLocal(['rev-parse', '--verify', '--quiet', `refs/heads/${b}`]) !== null;
@@ -555,6 +563,6 @@ export {
   tieneCmd, cuentaSsh, viaRemoto, cuentaSshGithub, parseSshLogin, editorBin, checkPrerrequisitos, asegurarGitIdentidad,
   configurarRemotoSeamless, estamparIdentidad,
   finalizarLocal, aplicarExigirPipeline, elegirDestino, overlayFaro, FARO_ROOTS, FARO_TREE, faroRoots, faroTree, carpetasFaroQueFaltan, mergeGitignore,
-  cdSugerido, comandoDependencias, inventarioRamas, asegurarDevelopLocal, normalizarPrincipalLocal,
+  cdSugerido, comandoDependencias, inventarioRamas, mismaCarpeta, asegurarDevelopLocal, normalizarPrincipalLocal,
   diagnosticarEstructura, diagnosticarRamasLocal,
 };
