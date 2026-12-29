@@ -19,7 +19,7 @@ faro instalar
 faro
 ```
 
-Código, issues y el plugin: [github.com/nuvaweb/faro-harness](https://github.com/nuvaweb/faro-harness).
+Código, issues y el plugin: [github.com/FernandoTWE/faro-harness](https://github.com/FernandoTWE/faro-harness).
 
 ## Los cuatro modos
 
@@ -89,7 +89,7 @@ FARO se gobierna con el plugin `faro` de Claude Code: skills `/faro:*`, agentes 
 Sin el wizard, el plugin se añade a mano dentro de Claude Code:
 
 ```
-/plugin marketplace add nuvaweb/faro-harness
+/plugin marketplace add FernandoTWE/faro-harness
 /plugin install faro@faro-marketplace
 ```
 
@@ -101,8 +101,8 @@ npx faro-harness crear --nombre="Analisis de red" --naturaleza=worker --dir=. --
 
 ## Enlaces
 
-- Repositorio y documentación del plugin: [nuvaweb/faro-harness](https://github.com/nuvaweb/faro-harness)
-- Errores y propuestas: [issues](https://github.com/nuvaweb/faro-harness/issues)
+- Repositorio y documentación del plugin: [FernandoTWE/faro-harness](https://github.com/FernandoTWE/faro-harness)
+- Errores y propuestas: [issues](https://github.com/FernandoTWE/faro-harness/issues)
 - Cambios por versión: [CHANGELOG](./CHANGELOG.md)
 
 ## Licencia

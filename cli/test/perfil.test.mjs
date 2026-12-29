@@ -107,7 +107,7 @@ test('resolverPerfil: perfil_ultimo ordena las opciones', async () => {
 test('bloqueSettings: las dos forjas declaran el mismo repo público de GitHub', () => {
   for (const perfil of [PERFILES.github, PERFILES.gitlab]) {
     const b = bloqueSettings(perfil, '');
-    assert.deepEqual(b.extraKnownMarketplaces['faro-marketplace'], { source: { source: 'github', repo: 'nuvaweb/faro-harness' }, autoUpdate: true });
+    assert.deepEqual(b.extraKnownMarketplaces['faro-marketplace'], { source: { source: 'github', repo: 'FernandoTWE/faro-harness' }, autoUpdate: true });
     assert.equal(b.enabledPlugins['faro@faro-marketplace'], true);
     assert.equal(b.enabledPlugins['superpowers@claude-plugins-official'], true);
     assert.ok(b.extraKnownMarketplaces['claude-plugins-official']);

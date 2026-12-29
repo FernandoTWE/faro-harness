@@ -37,21 +37,21 @@ test('forge.marketplacePara: un repo de GitLab instala desde el MISMO origen pub
   const { marketplacePara } = await import(`file://${FORGE.replace(/\\/g, '/')}`);
   const mk = marketplacePara('gitlab', () => '');
   assert.strictEqual(mk.source, 'github');
-  assert.strictEqual(mk.repo, 'nuvaweb/faro-harness');
+  assert.strictEqual(mk.repo, 'FernandoTWE/faro-harness');
 });
 
 test('forge.marketplacePara: por defecto recomienda GitHub (fuente github) para un repo de GitHub', async () => {
   const { marketplacePara } = await import(`file://${FORGE.replace(/\\/g, '/')}`);
   const mk = marketplacePara('github', () => '');
   assert.strictEqual(mk.source, 'github');
-  assert.strictEqual(mk.repo, 'nuvaweb/faro-harness');
+  assert.strictEqual(mk.repo, 'FernandoTWE/faro-harness');
 });
 
 test('forge.marketplacePara: una forja desconocida cae al defecto PRINCIPAL (GitHub), no a GitLab', async () => {
   const { marketplacePara } = await import(`file://${FORGE.replace(/\\/g, '/')}`);
   const mk = marketplacePara('desconocida', () => '');
   assert.strictEqual(mk.source, 'github');
-  assert.strictEqual(mk.repo, 'nuvaweb/faro-harness');
+  assert.strictEqual(mk.repo, 'FernandoTWE/faro-harness');
 });
 
 test('forge.marketplacePara: git config faro.marketplaceUrl manda sobre el defecto de cualquier forja', async () => {
@@ -86,7 +86,7 @@ test('status: repo de GitLab sin settings.json recomienda el bloque del origen p
   const r = run([HARNESS, 'status'], dir, { CLAUDE_PROJECT_DIR: dir });
   assert.strictEqual(r.status, 0, r.stderr);
   const ctx = additionalContextDe(r.stdout);
-  assert.match(ctx, /"source":"github","repo":"nuvaweb\/faro-harness"/, ctx);
+  assert.match(ctx, /"source":"github","repo":"FernandoTWE\/faro-harness"/, ctx);
 });
 
 test('status: repo de GitHub sin settings.json recomienda el bloque de fuente github (comportamiento previo intacto)', () => {
@@ -94,7 +94,7 @@ test('status: repo de GitHub sin settings.json recomienda el bloque de fuente gi
   const r = run([HARNESS, 'status'], dir, { CLAUDE_PROJECT_DIR: dir });
   assert.strictEqual(r.status, 0, r.stderr);
   const ctx = additionalContextDe(r.stdout);
-  assert.match(ctx, /"source":"github","repo":"nuvaweb\/faro-harness"/, ctx);
+  assert.match(ctx, /"source":"github","repo":"FernandoTWE\/faro-harness"/, ctx);
 });
 
 test('status: un bloque ya declarado con fuente url (marketplace de GitLab) NO se marca como incompleto', () => {

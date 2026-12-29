@@ -4,7 +4,7 @@
 
 **Objetivo:** que FARO trabaje bien con agentes en paralelo: issues que se cierran solas, PR que dicen por qué no entran, worktrees que crea y limpia el harness, y un motor más pequeño donde hacerlo.
 
-**Hito:** «Flujo de integración» (nuvaweb/faro-harness, milestone 5).
+**Hito:** «Flujo de integración» (FernandoTWE/faro-harness, milestone 5).
 
 **Fecha:** 2026-12-11.
 

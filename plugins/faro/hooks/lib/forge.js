@@ -178,7 +178,7 @@ function cmdForge(git) {
 // publico para todas las forjas (el mismo que usa el wizard, cli/bin/lib/perfil.mjs): un repo de GitLab
 // o de un servidor propio instala igual desde el repo publico. Un espejo propio se declara con
 // 'git config faro.marketplaceUrl' y manda sobre este defecto: el motor no se toca.
-const ORIGEN_PUBLICO = { source: 'github', repo: 'nuvaweb/faro-harness' };
+const ORIGEN_PUBLICO = { source: 'github', repo: 'FernandoTWE/faro-harness' };
 const MARKETPLACES = { github: ORIGEN_PUBLICO, gitlab: ORIGEN_PUBLICO };
 function marketplacePara(forja, git) {
   const cfg = (typeof git === 'function' && (git('config', 'faro.marketplaceUrl') || '').trim()) || '';

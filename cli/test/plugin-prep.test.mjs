@@ -50,9 +50,9 @@ test('escribirSettingsPlugin declara el repo público de GitHub en las dos forja
   fs.mkdirSync(path.join(d, '.claude'));
   fs.writeFileSync(path.join(d, '.claude', 'settings.json'), JSON.stringify({ extraKnownMarketplaces: { 'faro-marketplace': { source: { source: 'github', repo: 'viejo/repo' }, autoUpdate: true } } }));
   assert.equal(escribirSettingsPlugin(d, PERFILES.github), true);
-  assert.deepEqual(fuente(), { source: 'github', repo: 'nuvaweb/faro-harness' });
+  assert.deepEqual(fuente(), { source: 'github', repo: 'FernandoTWE/faro-harness' });
   assert.equal(escribirSettingsPlugin(d, PERFILES.gitlab), false, 'la fuente no depende de la forja');
-  assert.deepEqual(fuente(), { source: 'github', repo: 'nuvaweb/faro-harness' });
+  assert.deepEqual(fuente(), { source: 'github', repo: 'FernandoTWE/faro-harness' });
   assert.equal(escribirSettingsPlugin(d, PERFILES.gitlab, { override: 'https://gitlab.cliente.com/espejo.git' }), true);
   assert.deepEqual(fuente(), { source: 'git', url: 'https://gitlab.cliente.com/espejo.git' });
 });

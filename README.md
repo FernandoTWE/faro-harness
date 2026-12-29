@@ -1,5 +1,7 @@
 # FARO — Forge-Agnostic Repo Operations
 
+[![CI](https://github.com/FernandoTWE/faro-harness/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FernandoTWE/faro-harness/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/faro-harness)](https://www.npmjs.com/package/faro-harness) [![Licencia MIT](https://img.shields.io/npm/l/faro-harness)](LICENSE)
+
 **Gestor de proyectos agéntico y spec-driven como plugin de Claude Code**: harness de gobierno,
 flujo spec-driven nativo, skills `/faro:*` y roles de agente — para **GitHub, GitLab y servidores
 propios**. Se instala una vez por máquina y se actualiza solo desde este repo.
@@ -27,7 +29,7 @@ conectar con tu forja (GitHub o GitLab), porque crea el repo, protege ramas y ab
 Dentro de Claude Code:
 
 ```
-/plugin marketplace add nuvaweb/faro-harness
+/plugin marketplace add FernandoTWE/faro-harness
 /plugin install faro@faro-marketplace
 /reload-plugins
 ```
@@ -50,7 +52,7 @@ Comprueba que está activo:
 |---|---|
 | Claude Code reciente | `claude --version` |
 | Node.js ≥ 18 (los hooks son scripts Node) | `node --version` |
-| Git con acceso a GitHub | `git ls-remote https://github.com/nuvaweb/faro-harness.git` — debe listar refs |
+| Git con acceso a GitHub | `git ls-remote https://github.com/FernandoTWE/faro-harness.git` — debe listar refs |
 | Cuenta en tu forja (GitHub o GitLab) | Para las operaciones de forja (PRs, issues, rol): `harness.js auth` o el login del wizard |
 
 El repo del plugin es público: descargarlo no pide credenciales. La cuenta de tu forja solo hace
@@ -65,7 +67,7 @@ ofrece instalarlo solo (esto lo escribe el wizard `faro` al crear/adoptar):
 {
   "extraKnownMarketplaces": {
     "faro-marketplace": {
-      "source": { "source": "github", "repo": "nuvaweb/faro-harness" },
+      "source": { "source": "github", "repo": "FernandoTWE/faro-harness" },
       "autoUpdate": true
     }
   },
@@ -364,6 +366,14 @@ un `description` con `": "` sin comillas rompe el frontmatter entero y la skill 
 (el modelo deja de saber cuándo usarla).
 
 Prueba local sin publicar: `/plugin marketplace add <ruta-local-del-clon>` en un repo de prueba.
+
+## Contribuir y ver el histórico
+
+Errores, propuestas y PR son bienvenidos: [CONTRIBUTING.md](CONTRIBUTING.md) explica cómo.
+
+Todo el trabajo es público: [issues](https://github.com/FernandoTWE/faro-harness/issues?q=is%3Aissue), [PR](https://github.com/FernandoTWE/faro-harness/pulls?q=is%3Apr),
+[releases](https://github.com/FernandoTWE/faro-harness/releases) y [CHANGELOG](CHANGELOG.md). Las decisiones están en
+[`faro/gestion/decisions/`](faro/gestion/decisions/).
 
 ## Licencia
 
