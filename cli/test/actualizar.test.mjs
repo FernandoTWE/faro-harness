@@ -22,7 +22,11 @@ test('versionPublicada: lee la última versión del paquete faro-harness', async
 test('versionPublicada: null si npm no contesta, responde error o tarda demasiado', { timeout: 5000 }, async () => {
   assert.equal(await versionPublicada({ fetchImpl: async () => { throw new Error('ENOTFOUND'); } }), null);
   assert.equal(await versionPublicada({ fetchImpl: async () => respuesta(503, { version: '9.9.9' }) }), null);
-  const colgado = (_u, { signal }) => new Promise((_, rechaza) => signal.addEventListener('abort', () => rechaza(new Error('abortado'))));
+  // El temporizador de AbortSignal.timeout no mantiene vivo el proceso; una petición real sí (su socket). Lo imita `vivo`.
+  const colgado = (_u, { signal }) => new Promise((_, rechaza) => {
+    const vivo = setTimeout(() => {}, 5000);
+    signal.addEventListener('abort', () => { clearTimeout(vivo); rechaza(new Error('abortado')); });
+  });
   assert.equal(await versionPublicada({ fetchImpl: colgado, limiteMs: 10 }), null);
 });
 
