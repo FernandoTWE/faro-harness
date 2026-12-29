@@ -21,6 +21,11 @@ contrato de un comando · **minor** añade comportamiento · **patch** corrige s
 - Los tests del CLI corren con commits sin firma (`test/apoyo/git-sin-firma.mjs`): no dependen de la configuración de git
   de quien los lanza.
 
+### Corregido
+
+- `adoptar` y `migrar` reconocen la raíz del repo aunque la ruta llegue en formato corto de Windows (`RUNNER~1`) o por un enlace
+  simbólico; antes la daban por una subcarpeta y se detenían.
+
 ## 3.2.0 — 2026-12-08
 
 ### Cambiado

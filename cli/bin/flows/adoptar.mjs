@@ -19,7 +19,7 @@ import { asegurarMantenedor } from '../lib/alta.mjs';
 import { elegirValidacion } from './paso-validacion.mjs';
 import { preguntarTrabajo } from '../lib/trabajo.mjs';
 import { consultaCi, generarCi } from '../lib/validacion.mjs';
-import { configurarRemotoSeamless, asegurarPluginSuperpowers, asegurarCredencialesPlugins, revisarPlantillasLegadas, overlayFaro, mergeGitignore, FARO_ROOTS, carpetasFaroQueFaltan, inventarioRamas, asegurarDevelopLocal, normalizarPrincipalLocal, cdSugerido, estamparIdentidad, escribirSettingsPlugin, migrarCopiaLegada, leerMetaRepo, escribirMetaRepo, aplicarExigirPipeline } from '../lib/repo.mjs';
+import { configurarRemotoSeamless, asegurarPluginSuperpowers, asegurarCredencialesPlugins, revisarPlantillasLegadas, overlayFaro, mergeGitignore, FARO_ROOTS, carpetasFaroQueFaltan, inventarioRamas, mismaCarpeta, asegurarDevelopLocal, normalizarPrincipalLocal, cdSugerido, estamparIdentidad, escribirSettingsPlugin, migrarCopiaLegada, leerMetaRepo, escribirMetaRepo, aplicarExigirPipeline } from '../lib/repo.mjs';
 
 // ADOPTAR (fase 1, mecánica): reenfoca una carpeta EXISTENTE hacia el harness SIN tocar el stack.
 async function flujoAdoptar(auth, org, cfg, catalogo, esOwner, ctx) {
@@ -38,7 +38,7 @@ async function flujoAdoptar(auth, org, cfg, catalogo, esOwner, ctx) {
   {
     let topLevel = null;
     try { topLevel = execFileSync('git', ['-C', destino, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
-    if (topLevel && path.resolve(topLevel).toLowerCase() !== destino.toLowerCase()) {
+    if (topLevel && !mismaCarpeta(topLevel, destino)) {
       fail(`Esta carpeta está DENTRO del repo git ${topLevel} (no es su raíz). Adoptar aquí crearía un repo anidado espurio.`);
       say(`${C.d}  Ve a la raíz real (cd "${topLevel}") y reejecuta, o usa --dir=<raíz>.${C.x}`);
       return;
