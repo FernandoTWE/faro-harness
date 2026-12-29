@@ -42,7 +42,7 @@ test('licencia MIT en la raiz y manifiestos con autor y repo publico', () => {
   const pj = JSON.parse(fs.readFileSync(path.join(RAIZ, 'plugins', 'faro', '.claude-plugin', 'plugin.json'), 'utf8'));
   assert.strictEqual(pj.license, 'MIT');
   assert.ok(!pj.mcpServers, 'el plugin no declara MCP de una organizacion');
-  assert.match(pj.repository, /nuvaweb\/faro-harness/);
+  assert.match(pj.repository, /FernandoTWE\/faro-harness/);
 });
 
 test('la variable del token es FARO_GITHUB_TOKEN y el client_id se configura con FARO_CLIENT_ID', () => {

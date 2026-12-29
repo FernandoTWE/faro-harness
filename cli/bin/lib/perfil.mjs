@@ -8,7 +8,7 @@
 
 // Único origen del plugin en todo el wizard: el repo público. 'git config faro.marketplaceUrl' lo
 // sustituye (espejo propio); ver marketplaceDe.
-const REPO_PLUGIN = 'nuvaweb/faro-harness';
+const REPO_PLUGIN = 'FernandoTWE/faro-harness';
 const ORIGEN_PLUGIN = `https://github.com/${REPO_PLUGIN}.git`;
 const pluginPublico = { marketplace: 'faro-marketplace', source: { source: 'github', repo: REPO_PLUGIN }, url: ORIGEN_PLUGIN };
 

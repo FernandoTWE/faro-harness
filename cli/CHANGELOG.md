@@ -7,6 +7,8 @@ contrato de un comando · **minor** añade comportamiento · **patch** corrige s
 
 ### Cambiado
 
+- **El origen público pasa a `FernandoTWE/faro-harness`**: el wizard instala el plugin desde ahí y los enlaces del paquete
+  apuntan a ese repo. Los de `nuvaweb/faro-harness` redirigen. El paquete npm sigue siendo `faro-harness`.
 - **El esqueleto nace con `faro/` en inglés y plana** (#42): `specs/`, `changes/`, `decisions/`, `governance/`, `docs/`,
   `reports/`, `sources/`, `flows/`, `scratch/`… en lugar de `faro/gestion/`, `documentos/`, `fuentes/`, `flujos/` y `borrador/`.
   `adoptar` reconoce los tres layouts y no mueve un repo ya adoptado.

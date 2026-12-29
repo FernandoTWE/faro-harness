@@ -276,7 +276,7 @@ test('el aviso de capacidad explica lo que una forja no ofrece', async () => {
 test('marketplace: GitLab recomienda el origen publico; un espejo declarado usa fuente git', async () => {
   const { marketplacePara, bloqueSettings, diagnosticoDescarga } = await import(url('lib/forge.js')).then((m) => m.default);
   const mk = marketplacePara('gitlab', () => '');
-  assert.deepStrictEqual(mk, { source: 'github', repo: 'nuvaweb/faro-harness' });
+  assert.deepStrictEqual(mk, { source: 'github', repo: 'FernandoTWE/faro-harness' });
   const espejo = marketplacePara('github', () => 'https://git.miempresa.com/faro.git');
   assert.deepStrictEqual(espejo, { source: 'git', url: 'https://git.miempresa.com/faro.git' });
   const bloque = JSON.parse(bloqueSettings(espejo));

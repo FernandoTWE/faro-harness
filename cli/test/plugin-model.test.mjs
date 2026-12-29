@@ -17,7 +17,7 @@ test('escribirSettingsPlugin: crea el bloque completo en un repo sin settings', 
   assert.equal(s.enabledPlugins['faro@faro-marketplace'], true);
   const mk = s.extraKnownMarketplaces['faro-marketplace'];
   assert.equal(mk.autoUpdate, true);
-  assert.deepEqual(mk.source, { source: 'github', repo: 'nuvaweb/faro-harness' });
+  assert.deepEqual(mk.source, { source: 'github', repo: 'FernandoTWE/faro-harness' });
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
