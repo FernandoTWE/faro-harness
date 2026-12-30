@@ -183,9 +183,11 @@ function gitFlow() {
   // FARO 3.0: las ramas de trabajo se integran en la PRINCIPAL (PR a main con auto-merge), no en develop.
   // develop* se conserva solo para avisar en repos heredados que aun la tengan.
   const integracion = mainRef;
-  let merged = [];
-  let unmerged = features;
-  if (integracion && features.length) {
+  // PEREZOSO: un 'merge-tree' por rama (~0,5 s). El arranque de sesion no lo muestra, asi que no lo paga.
+  let _reparto;
+  const reparto = () => {
+    if (_reparto) return _reparto;
+    if (!integracion || !features.length) return (_reparto = { merged: [], unmerged: features });
     // Ancestro directo (merge normal) O contenido ya presente (squash/rebase merge). Con cache por sha
     // (#81): era un 'merge-tree' por rama y dos veces cada una, ~5 s del arranque en el repo motor.
     const baseSha = shaDe.get(mainLocal ? `refs/heads/${mainName}` : `refs/remotes/origin/${mainName}`) || '';
@@ -198,9 +200,8 @@ function gitFlow() {
     let previo = null; try { previo = JSON.parse(fs.readFileSync(rutaCache, 'utf8')); } catch { previo = null; }
     const r = require('./integradas-cache.js').integradasConCache({ ramas: features.map((f) => ({ nombre: f, sha: shaDe.get(`refs/heads/${f}`) || '' })), baseSha, previo, comprobar });
     if (mergedSet || !previo) { try { require('./json-seguro.js').escribirJsonAtomico(rutaCache, r.cache, 0o600); } catch { /* sin cache: se recalcula */ } }
-    merged = features.filter((f) => r.integradas.has(f));
-    unmerged = features.filter((f) => !r.integradas.has(f));
-  }
+    return (_reparto = { merged: features.filter((f) => r.integradas.has(f)), unmerged: features.filter((f) => !r.integradas.has(f)) });
+  };
   let aheadOfMain = 0;
   // -1 = NO se pudo comparar (rev-list fallo): jamas confundirlo con 0 (nada pendiente) — es la
   // direccion peligrosa del issue #2 (el usuario cree que aprobo/publico y no ocurrio nada).
@@ -219,8 +220,8 @@ function gitFlow() {
     onProtected: isProtected(g.branch),
     onFeature: WORK_BRANCH_RE.test(g.branch),
     features,
-    merged,
-    unmerged,
+    get merged() { return reparto().merged; },
+    get unmerged() { return reparto().unmerged; },
   });
 }
 
@@ -242,20 +243,36 @@ function docDate(f) {
 // cada proceso cuesta ~500ms medidos. 'git log --name-only' sobre TODAS las rutas a la vez devuelve
 // lo mismo: la PRIMERA aparicion de cada ruta es su ultimo commit. Validado fichero a fichero contra
 // la forma antigua antes de sustituirla. Lo que la tanda no resuelva cae al camino de siempre.
+//
+// POR LOTES: Windows no admite ordenes de mas de 32.767 caracteres. Con cientos de documentos la llamada
+// unica fallaba en 1 ms, en silencio, y se volvia a un proceso por documento: minutos de arranque.
+const LOTE_RUTAS_CHARS = 24000;
+function lotesDeRutas(rutas, max = LOTE_RUTAS_CHARS) {
+  const lotes = []; let lote = []; let largo = 0;
+  for (const r of rutas) {
+    if (lote.length && largo + r.length + 3 > max) { lotes.push(lote); lote = []; largo = 0; }
+    lote.push(r); largo += r.length + 3;   // 3 = espacio y comillas
+  }
+  if (lote.length) lotes.push(lote);
+  return lotes;
+}
 function precargarFechas(files) {
   if (!gitInfo()) return;
   const faltan = (files || []).filter((f) => f && f.rel && !_dates.has(f.rel)).map((f) => f.rel);
   if (faltan.length < 2) return;   // con una sola ruta no hay nada que agrupar
-  const out = git('log', '--format=@%cI', '--name-only', '--no-renames', '--', ...faltan);
-  if (!out) return;
-  const pendientes = new Set(faltan);
-  let fecha = null;
-  for (const linea of out.split(/\r?\n/)) {
-    if (linea.startsWith('@')) { fecha = linea.slice(1); continue; }
-    const rel = linea.trim();
-    if (!rel || !fecha || !pendientes.has(rel)) continue;   // primera aparicion = ultimo commit
-    const d = new Date(fecha);
-    if (!Number.isNaN(d.getTime())) { _dates.set(rel, d); pendientes.delete(rel); }
+  for (const lote of lotesDeRutas(faltan)) {
+    // quotepath=false: sin el, una ruta con acentos sale escapada, no casa y cae al camino lento.
+    const out = git('-c', 'core.quotepath=false', 'log', '--format=@%cI', '--name-only', '--no-renames', '--', ...lote);
+    if (!out) continue;
+    const pendientes = new Set(lote);
+    let fecha = null;
+    for (const linea of out.split(/\r?\n/)) {
+      if (linea.startsWith('@')) { fecha = linea.slice(1); continue; }
+      const rel = linea.trim();
+      if (!rel || !fecha || !pendientes.has(rel)) continue;   // primera aparicion = ultimo commit
+      const d = new Date(fecha);
+      if (!Number.isNaN(d.getTime())) { _dates.set(rel, d); pendientes.delete(rel); }
+    }
   }
 }
 
@@ -395,13 +412,13 @@ function gitLines(compact, opts = {}) {
 
   }   // fin del envoltorio !compact de la clasificacion de rama
 
-  if (flow && flow.merged && flow.merged.length && !compact && !indice) {
+  if (flow && !compact && !indice && flow.merged.length) {
     lines.push(`Ramas ya integradas en ${P} (candidatas a borrado): ${flow.merged.map((f) => `git branch -d ${f}`).join(' · ')}.`);
   }
   if (flow && flow.aheadOfMain > 0) {
     lines.push(`develop (heredada) lleva ${flow.aheadOfMain} commit(s) que no estan en ${P}: llevalos con un PR develop -> ${P} y retira develop (FARO 3.0 integra directo en ${P}).`);
   }
-  if (flow && flow.unmerged && flow.unmerged.length && !compact && !indice) {
+  if (flow && !compact && !indice && flow.unmerged.length) {
     lines.push(`Ramas SIN integrar en ${P}: ${flow.unmerged.join(', ')} — cada una entra con su PR (/faro:pr, auto-merge).`);
   }
   if (!compact && !indice) {
