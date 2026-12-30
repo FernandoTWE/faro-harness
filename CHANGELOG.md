@@ -1,5 +1,24 @@
 # Changelog — plugin faro
 
+## 3.27.0
+
+### Minor Changes
+
+- 2ebc00d: FARO avisa al abrir sesión cuando hay una versión nueva del plugin y dice cómo actualizar. Lo consulta en segundo plano como mucho una vez al día, sin enviar datos; se apaga con `FARO_SIN_AVISO_VERSION=1`.
+- 9a1a508: Versiones con Changesets, el estándar de la industria: cada cambio deja un fichero en `.changeset/` (paquete, patch/minor/major y la frase del CHANGELOG) y un PR de release junta los ficheros, sube las versiones y escribe los CHANGELOG. Vale para monorepos y para repos de un solo paquete. FARO lo valida en `validate` y al abrir la petición, y cubre lo que Changesets no mira: docs y tests no piden changeset, paquete inexistente o ignorado, tipo por debajo de lo que piden los commits, paquete que la rama no toca, privados que no subirían y versión o CHANGELOG tocados a mano. Comandos `harness.js changeset [status|add|init]`; `forja ajustes` recomienda que Actions pueda abrir el PR de release. El propio FARO publica ya así.
+- a8401c8: Los cambios solo de documentación tampoco gastan CI al integrarse en `main` (GitHub y GitLab): el CI que genera `harness.js ci` sale en verde sin instalar nada, y compara el push completo, no solo el último commit. `validate` avisa si un CI hecho a mano corre todo con un cambio de documentación o lo filtra en el disparador (`paths-ignore`, `workflow:rules:changes`), que deja la petición sin poder fusionarse.
+  
+  Al abrir sesión, FARO indica cuándo repartir el trabajo en subagentes con worktree propio y cómo se integra (el detalle, en la skill `ramas`), y `harness.js worktrees` cita las carpetas de `.claude/worktrees/` que git ya no reconoce.
+
+### Patch Changes
+
+- 8a44936: Los remotos con alias SSH (`git@github.com-trabajo:org/repo.git`) usan la cuenta de su organización: antes FARO tomaba el alias por un servidor propio y no encontraba la sesión.
+- 2a7e017: El arranque de sesión ya no se queda minutos bloqueado en Windows en repos con muchos documentos, ramas o worktrees: pide las fechas por lotes, no compara ramas que no va a mostrar y no analiza las copias de `.claude/worktrees/`.
+- 8a44936: `harness.js migrar-layout` ya no estropea lo que va entre comillas invertidas y no es una ruta de FARO: `https://…` pasaba a `https:/…`, y se reescribían las rutas con `..`, con `//` o con barras invertidas. Si migraste con una versión anterior, busca `https:/` con una sola barra en tus `.md`.
+- 5671a27: El repositorio público pasa a `FernandoTWE/faro-harness`, con todo su histórico (issues, PR, releases y etiquetas). El marketplace que declara el plugin, `plugin.json`, el wizard y la documentación apuntan ahí. Los enlaces a `nuvaweb/faro-harness` redirigen; para dejar de depender de la redirección, `npx faro-harness instalar` o `/plugin marketplace add FernandoTWE/faro-harness`. Se añade `CONTRIBUTING.md`.
+- 8a44936: Al renovar el token de GitLab, el token de renovación ya no viaja en la línea de comandos: antes se veía en la lista de procesos del equipo.
+- 8a44936: La preparación de worktrees vuelve a respetar `worktrees.instalar` en los repos con el layout vigente: solo leía `.faro.json` e ignoraba `faro/config.json`.
+
 ## 3.26.0 — 2026-12-21
 
 ### Añadido
