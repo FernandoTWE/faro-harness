@@ -133,6 +133,7 @@
           "test/referencias.test.mjs",
           "test/grafo-cableado.test.mjs",
           "test/motor-prompt-sin-bloque-fijo.test.mjs",
+          "test/arranque-rapido.test.mjs",
           "test/contexto-arranque.test.mjs"
         ]
       },

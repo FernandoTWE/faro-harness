@@ -27,6 +27,8 @@ const CABECERA_GENERADA = /@generated|auto-?generated|automatically generated|ge
 // excluidoPorRuta('apps/web/dist/x.js') -> true. Vale para carpetas y ficheros.
 function excluidoPorRuta(rel) {
   const seg = String(rel).split('/');
+  // Copias enteras del repo: recorrerlas multiplicaba el analisis por el numero de worktrees abiertos.
+  if (seg[0] === '.claude' && seg[1] === 'worktrees') return true;
   if (seg.some((s) => CARPETAS.has(s))) return true;
   const nombre = seg[seg.length - 1];
   return NOMBRES.some((re) => re.test(nombre));
