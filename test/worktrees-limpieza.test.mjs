@@ -63,6 +63,25 @@ before(() => {
 
 after(() => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {} });
 
+test('orphanFolders: cita las carpetas que git no reconoce, sin borrarlas ni confundirlas con worktrees', () => {
+  assert.deepStrictEqual(WT.orphanFolders(MAIN), []);
+  fs.mkdirSync(dir('huerfana'));
+  fs.writeFileSync(path.join(dir('huerfana'), 'trabajo.txt'), 'x');
+  fs.mkdirSync(dir('.papelera'), { recursive: true });
+  assert.deepStrictEqual(WT.orphanFolders(MAIN), ['huerfana']);
+  assert.deepStrictEqual(WT.orphanFolders(MAIN, { edadMinimaMs: 3600000 }), [], 'una recien creada puede estar a medio crear');
+  const r = spawnSync(process.execPath, [HARNESS, 'worktrees'], { cwd: MAIN, encoding: 'utf8', windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: MAIN } });
+  assert.match(r.stdout, /git ya no reconoce como worktree \(1\): huerfana/);
+  assert.ok(existe('huerfana'), 'nunca se borra sola');
+  fs.rmSync(dir('huerfana'), { recursive: true }); fs.rmSync(dir('.papelera'), { recursive: true });
+});
+
+test('PARALLEL_WORK_HINT: el orquestador sabe cuando repartir y quien integra', () => {
+  assert.match(WT.PARALLEL_WORK_HINT, /isolation: "worktree"/);
+  assert.match(WT.PARALLEL_WORK_HINT, /sin push ni PR/);
+  assert.ok(WT.PARALLEL_WORK_HINT.length < 700, 'va en cada arranque: corto');
+});
+
 test('clasificar: motivo por worktree (limpio e integrado => sin motivo)', () => {
   const por = Object.fromEntries(WT.clasificar(MAIN).map((w) => [w.nombre, w.motivo]));
   assert.deepStrictEqual(Object.keys(por).sort(), ['hecho', 'limpio', 'sucio', 'squash', 'vivo'].sort());

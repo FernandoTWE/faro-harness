@@ -24,16 +24,17 @@ const TIMEOUT_MIN = 30;
 // filtros de rutas: en GitHub un check saltado por 'paths' queda pendiente para siempre y bloquea la
 // fusion; en GitLab un MR sin pipeline no se puede fusionar con «pipelines must succeed». Documentacion
 // = *.md y docs/, salvo faro/ (lo valida faro-gates). Si git no puede calcular el diff (clon corto,
-// base ausente) se ejecuta todo: ante la duda, nunca se salta un test.
+// base ausente) se ejecuta todo: ante la duda, nunca se salta un test. --no-renames: mover codigo a docs/ tambien
+// lista la ruta de origen, y no pasa por documentacion.
 const ES_CODIGO_AWK = "awk '/^faro\\//||!(/\\.md$/||/^docs\\//){f=1} END{exit !f}'";
 const MSG_DOCS = 'Solo documentacion (*.md, docs/): gates omitidos.';
 // GitLab clona el MR superficial (20 commits por defecto): si la rama es más larga, el commit base no
 // está y sin él el salto de docs y los tests enfocados corren todo, y el trinquete hexagonal cuenta la
 // deuda heredada como nueva. Se trae SOLO ese commit (sin GIT_DEPTH 0); si falla, se sigue como antes.
 const traerBaseGitlab = () => 'if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ] && ! git cat-file -e "$CI_MERGE_REQUEST_DIFF_BASE_SHA^{commit}" 2>/dev/null; then git fetch -q --depth=1 origin "$CI_MERGE_REQUEST_DIFF_BASE_SHA" || true; fi';
-const soloDocsGitlab = () => `if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ] && F=$(git diff --name-only "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD) && ! printf '%s\\n' "$F" | ${ES_CODIGO_AWK}; then echo "${MSG_DOCS}"; exit 0; fi`;
+const soloDocsGitlab = () => `if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ] && F=$(git diff --no-renames --name-only "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD) && ! printf '%s\\n' "$F" | ${ES_CODIGO_AWK}; then echo "${MSG_DOCS}"; exit 0; fi`;
 // GitHub: en pull_request el checkout es el commit de fusion, y HEAD^1 la punta de la rama destino.
-const soloDocsGithub = () => `echo "FARO_BASE=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"; if F=$(git diff --name-only HEAD^1 HEAD) && ! printf '%s\\n' "$F" | ${ES_CODIGO_AWK}; then echo FARO_SOLO_DOCS=1 >> "$GITHUB_ENV"; echo "${MSG_DOCS}"; fi`;
+const soloDocsGithub = () => `echo "FARO_BASE=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"; if F=$(git diff --no-renames --name-only HEAD^1 HEAD) && ! printf '%s\\n' "$F" | ${ES_CODIGO_AWK}; then echo FARO_SOLO_DOCS=1 >> "$GITHUB_ENV"; echo "${MSG_DOCS}"; fi`;
 const SI_HAY_CODIGO_GH = "env.FARO_SOLO_DOCS != '1'";
 
 // --- En el MR, solo los tests afectados; en main, la suite completa --------------------------------
@@ -114,8 +115,16 @@ function comandosE2e(e, install) {
 }
 // Un push a la principal solo de documentacion no lanza e2e. En un pipeline manual (web) no hay commit
 // anterior (ceros): corre siempre.
-const soloDocsPushGitlab = () => `if [ -n "$CI_COMMIT_BEFORE_SHA" ] && [ "$CI_COMMIT_BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && F=$(git diff --name-only "$CI_COMMIT_BEFORE_SHA" HEAD) && ! printf '%s\\n' "$F" | ${ES_CODIGO_AWK}; then echo "${MSG_DOCS}"; exit 0; fi`;
-const soloDocsPushGithub = () => `if F=$(git diff --name-only HEAD^1 HEAD) && ! printf '%s\\n' "$F" | ${ES_CODIGO_AWK}; then echo FARO_SOLO_DOCS=1 >> "$GITHUB_ENV"; echo "${MSG_DOCS}"; fi`;
+const soloDocsPushGitlab = () => `if [ -n "$CI_COMMIT_BEFORE_SHA" ] && [ "$CI_COMMIT_BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && F=$(git diff --no-renames --name-only "$CI_COMMIT_BEFORE_SHA" HEAD) && ! printf '%s\\n' "$F" | ${ES_CODIGO_AWK}; then echo "${MSG_DOCS}"; exit 0; fi`;
+// GitHub: se compara con github.event.before (BEFORE), no con HEAD^1: un push puede traer varios commits y mirar
+// solo el ultimo omitiria los tests del codigo que va antes. Si ese commit no se puede traer, se ejecuta todo.
+const docsOnlyPushGithubStep = () => [
+  "      - if: github.event_name == 'push'",
+  '        env:',
+  '          BEFORE: ${{ github.event.before }}',
+  '        run: |',
+  `          if git fetch -q --depth=1 origin "$BEFORE" && F=$(git diff --no-renames --name-only "$BEFORE" HEAD) && ! printf '%s\\n' "$F" | ${ES_CODIGO_AWK}; then echo FARO_SOLO_DOCS=1 >> "$GITHUB_ENV"; echo "${MSG_DOCS}"; fi`,
+];
 // Job de GitLab: hereda imagen, caché y before_script de gates; solo en la principal (push o manual) y
 // tras pasar los gates.
 function jobE2eGitlab(e, { rama, install, citar = (x) => x }) {
@@ -133,6 +142,28 @@ function revisarGitlab(txt, { borrador = false } = {}) {
   if (RE_DEVELOP.test(txt)) out.push(AVISO_DEVELOP('.gitlab-ci.yml'));
   if (!/auto_cancel/.test(txt) || !/interruptible:\s*true/.test(txt)) out.push('.gitlab-ci.yml no cancela el pipeline superado: añade workflow:rules:auto_cancel (on_new_commit: interruptible en los MR) y default:interruptible: true.');
   if (borrador && !/CI_MERGE_REQUEST_DRAFT/.test(txt)) out.push('.gitlab-ci.yml lanza toda la batería en los MR en borrador: con $CI_MERGE_REQUEST_DRAFT == "true", deja los jobs pesados en when: manual (no en never: el pipeline verde dejaría fusionar sin gates).');
+  return out;
+}
+
+// Bloque de primer nivel de un YAML (de `clave:` a la siguiente clave sin sangria). '' si no esta.
+function topLevelBlock(txt, key) {
+  const lines = txt.split(/\r?\n/);
+  const start = lines.findIndex((l) => new RegExp(`^["']?${key}["']?:`).test(l));
+  if (start < 0) return '';
+  const end = lines.findIndex((l, i) => i > start && /^[^\s#-]/.test(l));
+  return lines.slice(start, end < 0 ? undefined : end).filter((l) => !/^\s*#/.test(l)).join('\n');
+}
+// El CI ya decide por ficheros cambiados (diff, changes, filtros de rutas o afectados del monorepo).
+const CHANGE_AWARE = /git diff\b[^\n]*--name-only|^\s*-?\s*changes:|FARO_SOLO_DOCS|paths-filter|changed-files|affected|afectados|--filter=\S*\[/m;
+// Filtrar documentacion en el DISPARADOR deja la peticion sin checks: se avisa de la forma que no bloquea.
+function reviewDocsOnly({ gitlab = '', workflows = [] }) {
+  const out = [];
+  if (/^\s*-?\s*changes:/m.test(topLevelBlock(gitlab, 'workflow'))) out.push('.gitlab-ci.yml filtra rutas en workflow:rules (changes): un MR solo de documentación se queda SIN pipeline y, con «Pipelines must succeed», no se puede fusionar. Deja que el pipeline se cree y sáltate el trabajo en los jobs (rules:changes en cada uno con un job ligero que corra siempre, o un git diff al empezar).');
+  if (gitlab && !CHANGE_AWARE.test(gitlab)) out.push('.gitlab-ci.yml corre todo aunque el MR solo cambie documentación: sal en verde al empezar el job si el diff solo toca *.md o docs/ (`harness.js ci` lo genera así en un CI nuevo).');
+  for (const w of workflows) {
+    if (!/\bpull_request\b/.test(w.txt)) continue;
+    if (/^\s+paths(-ignore)?:/m.test(topLevelBlock(w.txt, 'on'))) out.push(`${w.nombre} filtra rutas en on: (paths / paths-ignore): si alguno de sus jobs es un check obligatorio, un PR que no toque esas rutas lo deja pendiente para siempre y no se puede fusionar. Quita el filtro y omite los pasos dentro del job.`);
+  }
   return out;
 }
 
@@ -160,6 +191,7 @@ function avisos(root, { borrador = false } = {}) {
   const e = e2e(root);
   const textos = textosCi(root).join('\n');
   if (e && (gl || ficheros.length) && !textos.includes(e.script)) out.push(`El repo tiene e2e (${e.script}) y el CI no los corre: deben correr al integrarse en main (y a mano), no en cada MR. \`harness.js ci\` genera ese job en un CI nuevo.`);
+  out.push(...reviewDocsOnly({ gitlab: textosGitlab(root).join('\n'), workflows: workflowsGithub(root) }));
   out.push(...revisarEstandares(root));
   out.push(...revisarTestsDb(root));
   out.push(...revisarReparto(root));
@@ -495,4 +527,4 @@ export async function plantilla(ext, crear) {
 }
 `;
 
-module.exports = { jobSecretosGitlab, jobSecretosGithub, GITLEAKS, revisarEstandares, revisarReparto, e2e, comandosE2e, jobE2eGitlab, soloDocsPushGithub, AVISO_MERGED_RESULTS, enfocarTests, GLOBAL_TESTS, SI_BORRADOR, TIMEOUT_MIN, AVISO_CACHE_PROTEGIDA, CACHE_DB, PLANTILLA_DB, baseDeDatos, plantillaDbJs, workflowGitlab, reglasGitlab, soloDocsGitlab, traerBaseGitlab, soloDocsGithub, SI_HAY_CODIGO_GH, revisarGitlab, revisarGithub, avisos };
+module.exports = { jobSecretosGitlab, jobSecretosGithub, GITLEAKS, revisarEstandares, revisarReparto, e2e, comandosE2e, jobE2eGitlab, soloDocsPushGitlab, docsOnlyPushGithubStep, reviewDocsOnly, AVISO_MERGED_RESULTS, enfocarTests, GLOBAL_TESTS, SI_BORRADOR, TIMEOUT_MIN, AVISO_CACHE_PROTEGIDA, CACHE_DB, PLANTILLA_DB, baseDeDatos, plantillaDbJs, workflowGitlab, reglasGitlab, soloDocsGitlab, traerBaseGitlab, soloDocsGithub, SI_HAY_CODIGO_GH, revisarGitlab, revisarGithub, avisos };
