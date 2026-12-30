@@ -3,6 +3,13 @@
 Una entrada por versión publicada, la más reciente arriba. Criterio SemVer: **major** rompe un flujo o el
 contrato de un comando · **minor** añade comportamiento · **patch** corrige sin cambiar el comportamiento.
 
+## 3.3.1 — 2026-12-30
+
+### Corregido
+
+- **Remotos con alias SSH** (`git@github.com-trabajo:org/repo.git`): el wizard reconoce que son de GitHub o GitLab y usa la
+  cuenta de su organización. Antes tomaba el alias por un servidor desconocido.
+
 ## 3.3.0 — 2026-12-16
 
 ### Cambiado
