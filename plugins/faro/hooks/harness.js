@@ -1669,13 +1669,16 @@ function cmdSession(opts = {}) {
   // #177: aviso breve (alerta al humano, no gasta contexto) si hay procesos propios huerfanos o una bateria corriendo.
   const alert = [alertaSesion(errs), require('./lib/procesos.js').avisoCorto(process.env, ROOT), require('./lib/worktrees.js').avisoCorto(ROOT)].filter(Boolean).join(' · ') || undefined;
 
+  // Version nueva del plugin: va al humano, no gasta contexto. Lee una cache; la red, en segundo plano.
+  const version = IS_ENGINE || SIN_ADOPTAR ? '' : require('./lib/aviso-version.js').avisoVersion();
+
   // Grafo (#298): si el indice falta o esta desactualizado, se reconstruye desacoplado y en silencio.
   lanzarGrafoFondo();
 
   // SessionStart = INDICE (#127, #123). El bloque completo de abajo pasaba de 26.000 caracteres en un
   // repo de trabajo real: la plataforma corta a 10.000 y el modelo solo ve 2.000 de vista previa.
   if (!completo) {
-    emit(contextoMod().compactarRutasHarness(indiceSesion({ cabecera, comunicacion, resumen, funcionalL, estadoBloque, weekly }).join('\n')), 'SessionStart', require('./lib/guardas-modo.js').guardasActivas() ? alert : undefined);
+    emit(contextoMod().compactarRutasHarness(indiceSesion({ cabecera, comunicacion, resumen, funcionalL, estadoBloque, weekly }).join('\n')), 'SessionStart', [require('./lib/guardas-modo.js').guardasActivas() ? alert : '', version].filter(Boolean).join(' · ') || undefined);
     if (opts.ruta) sembrarDeltas(opts.ruta);
     return;
   }
