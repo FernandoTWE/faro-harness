@@ -81,7 +81,9 @@ function rutaCitada(token, traducir, mover) {
   const t = token.replace(/^\.\//, '');
   const n = traducir(t.replace(/\/$/, ''));
   // una carpeta partida (#42) se traduce sin movimiento propio; una palabra suelta (`gestion`) no es una ruta
-  const partida = t.includes('/') && n !== t.replace(/\/$/, '');
+  // traducir() normaliza: se compara con lo normalizado, o `https://x` y `a/../b` parecerían movidas
+  const igual = P.normalize(posix(t.replace(/\/$/, ''))).replace(/^\.\//, '');
+  const partida = t.includes('/') && n !== igual;
   if (!partida && !mover.some(({ de }) => t === de || t.startsWith(`${de}/`))) return null;
   return t.endsWith('/') ? `${n}/` : n;
 }

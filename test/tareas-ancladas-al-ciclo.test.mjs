@@ -1,6 +1,6 @@
 // TAREAS ANCLADAS AL CICLO: una tarea de PLAN no puede nacer huerfana.
 //
-// El problema (visto en atlas-core, 0.31.0): 41 issues abiertos, NINGUNO con hito, y 7 fases
+// El problema (visto en un proyecto real, 0.31.0): 41 issues abiertos, NINGUNO con hito, y 7 fases
 // definidas en ESTADO.md. Las fases existian y el trabajo existia, pero nada los unia: al cerrar
 // una fase, nadie sabia que tareas suyas quedaban abiertas. Backlog zombi por diseno.
 //

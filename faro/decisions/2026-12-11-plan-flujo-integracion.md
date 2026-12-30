@@ -10,9 +10,9 @@
 
 ## Lo que hemos aprendido (motivo del plan)
 
-Del proyecto orbital (GitLab) y de este propio repo, el mismo día:
+De un proyecto real (GitLab) y de este propio repo, el mismo día:
 
-1. **En orbital, ningún MR cierra su issue.** Los últimos 40 MR fusionados dicen `Refs #N` y ninguno `Closes #N`, y la causa está en FARO: `skills/pr/SKILL.md:23` recomienda `Refs #N` para «avanzar sin terminar». El código ya pone `Closes` por defecto, pero el agente sigue lo que dice la skill.
+1. **En ese proyecto, ningún MR cierra su issue.** Los últimos 40 MR fusionados dicen `Refs #N` y ninguno `Closes #N`, y la causa está en FARO: `skills/pr/SKILL.md:23` recomienda `Refs #N` para «avanzar sin terminar». El código ya pone `Closes` por defecto, pero el agente sigue lo que dice la skill.
 2. **Se citan issues que no existen.** Hay 8 MR con `Refs` a un número que da 404 en el proyecto, y `pr crear` no comprueba que la issue exista.
 3. **Se recetó sin diagnosticar.** Se propusieron rebases y merge trains, pero lo que bloqueaba los MR eran las políticas de seguridad (`security_policy_violations`). Además el método de merge es `merge`, así que ir por detrás de `main` no bloquea nada. `pr ver` no da el motivo.
 4. **Los PR de FARO estuvieron horas en rojo sin que nadie se enterara.** #68 y #70 fallaron en el CI con los tests de dominios, y `test:afectados` no los había pasado en local. Ese script solo ejecuta los tests de los dominios afectados, y un fichero nuevo sin dominio no afecta a ninguno.
@@ -37,7 +37,7 @@ Del proyecto orbital (GitLab) y de este propio repo, el mismo día:
 | 3 | Decisiones sobre lo antiguo (develop, migraciones, `--fase`) | nueva, pendiente de decidir | Solo se borra cuando lo decidas |
 | 4 | Cierre fiable de issues | #71 (+#57) | Es lo que hoy deja issues abiertas en GitLab |
 | 5 | `pr ver` con diagnóstico real y una capa común de PR/MR | #52 (+#53, #54) | Base para los bloques 6, 7 y 9 |
-| 6 | Bloqueos por vulnerabilidades | #59 | Es el bloqueo real observado en orbital |
+| 6 | Bloqueos por vulnerabilidades | #59 | Es el bloqueo real observado en ese proyecto |
 | 7 | Worktrees del harness: `rama --worktree`, bloqueo y Orca | #61, #63 | La pieza para trabajar en paralelo |
 | 8 | Integración sin esperas: método de merge, rebasar solo lo necesario, dependencias nativas | #56, #55 | Necesita el diagnóstico del bloque 5 |
 | 9 | Orden del hito y migraciones | #62 | Necesita las dependencias del bloque 8 |
@@ -97,7 +97,7 @@ Todo lo que sigue tiene 0 llamadas desde el código de producción. Hay que comp
 - **`--parcial`** en `pr crear` y en `terminar`, que se lo pasa a `pr crear`. Sin `--parcial`, una `Refs` a la issue de la propia rama se convierte en `Closes`, con un aviso.
 - **Que la issue exista:** cada `#N` citado se comprueba con `leerIssue` (está en las dos forjas). Si da 404, se bloquea con el motivo.
 - **Que la rama y la referencia cuadren:** si el número de la rama y el de `Closes` o `Refs` no coinciden, se avisa.
-- **Issues listas para cerrar:** `reconciliarTareas` y `avisosTareasDeCache` ya detectan las que están «hechas sin cerrar». Hay que comprobar que en GitLab ven los MR (es lo que pasó en orbital) y añadir `cerrar-tarea --mr` con un comentario que enlace los MR.
+- **Issues listas para cerrar:** `reconciliarTareas` y `avisosTareasDeCache` ya detectan las que están «hechas sin cerrar». Hay que comprobar que en GitLab ven los MR (es lo que pasó en ese proyecto) y añadir `cerrar-tarea --mr` con un comentario que enlace los MR.
 - **Interfaz:** `tarea.anclaDePeticion({head,titulo,cuerpo}) -> {cierra:Set, referidas:Set, anclada:bool}`, que llega con #68, más un parámetro `parcial:boolean`.
 
 ## Bloque 5: `pr ver` con diagnóstico (#52, absorbe #53 y #54)

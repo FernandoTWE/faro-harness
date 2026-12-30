@@ -11,7 +11,7 @@
     ],
     "dominios": {
       "tareas": {
-        "descripcion": "Registro estructurado de tareas (gestion/tareas/*.json): esquema, migración, índice de ESTADO y comandos de tarea",
+        "descripcion": "Registro estructurado de tareas (faro/tasks/*.json): esquema, migración, índice de ESTADO y comandos de tarea",
         "codigo": [
           "plugins/faro/hooks/lib/tarea.js",
           "plugins/faro/hooks/lib/tarea-cli.js",

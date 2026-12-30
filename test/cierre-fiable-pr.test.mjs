@@ -1,4 +1,4 @@
-// Cierre fiable (#71). Caso real (orbital, GitLab): los 40 ultimos MR decian solo 'Refs #N' y
+// Cierre fiable (#71). Caso real (un proyecto en GitLab): los 40 ultimos MR decian solo 'Refs #N' y
 // ninguna issue se cerraba al integrar; 8 citaban issues que no existen en el proyecto y algunas
 // ramas llevaban un numero distinto del que citaban ('fix/139-x' con 'Refs #138').
 //
