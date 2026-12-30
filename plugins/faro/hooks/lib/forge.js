@@ -27,6 +27,11 @@
 const RE_GITHUB = /(^|\.)github\.com$/i;
 const RE_GITLAB = /(^|\.)gitlab\.com$/i;
 
+// ALIAS SSH (~/.ssh/config, 'Host github.com-trabajo' con HostName github.com): la forma habitual de tener una
+// clave por cuenta. Para tokens y API el host es el real; el remoto no se toca y git/ssh siguen usando el alias.
+// Sin puntos tras el guion: 'gitlab.com-x.empresa.com' es un dominio de verdad.
+const hostReal = (host) => String(host || '').toLowerCase().replace(/^(github\.com|gitlab\.com)-[^.]+$/, '$1');
+
 function hostDe(remote) {
   const r = String(remote || '').trim();
   if (!r) return null;
@@ -47,7 +52,7 @@ function detect(git) {
   const h = hostDe(remote);
   if (!h) return vacio;
 
-  const host = h.host.toLowerCase();
+  const host = hostReal(h.host);
   // Ruta limpia: sin barras sobrantes ni sufijo .git.
   const path = h.rutaRaw.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.git$/i, '');
   if (!path) return { ...vacio, host };
@@ -197,4 +202,4 @@ function diagnosticoDescarga(mk) {
   return mk.source === 'github' ? `git ls-remote https://github.com/${mk.repo}.git` : `git ls-remote ${mk.url}`;
 }
 
-module.exports = { detect, capacidades, nombreForja, sinCapacidad, fuenteMarketplaceValida, reglaPlataforma, cmdForge, hostDe, MARKETPLACES, marketplacePara, bloqueSettings, diagnosticoDescarga };
+module.exports = { detect, capacidades, nombreForja, sinCapacidad, fuenteMarketplaceValida, reglaPlataforma, cmdForge, hostDe, hostReal, MARKETPLACES, marketplacePara, bloqueSettings, diagnosticoDescarga };

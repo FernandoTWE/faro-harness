@@ -14,7 +14,7 @@
 
 **Stack:** Node ≥ 18, CommonJS en `plugins/faro/hooks`, tests `node:test` en `test/*.test.mjs`, sin dependencias nuevas.
 
-**Especificación:** `faro/gestion/decisions/2026-11-22-despliegue-agnostico-multinube.md` (aprobada). Quien ejecute el plan la lee entera antes de empezar.
+**Especificación:** `faro/decisions/2026-11-22-despliegue-agnostico-multinube.md` (aprobada). Quien ejecute el plan la lee entera antes de empezar.
 
 ## Restricciones globales
 
@@ -32,7 +32,7 @@
 
 ## Foco de revisión
 
-1. **Repo que ya tiene `ARCHITECTURE.md` con capas en español** (orbital, atlas): no debe romperse. Las claves en español y en inglés valen igual.
+1. **Repo que ya tiene `ARCHITECTURE.md` con capas en español**: no debe romperse. Las claves en español y en inglés valen igual.
 2. **`wrangler.toml`** (sin JSON parseable): el adaptador lo detecta, avisa de que solo valida `wrangler.jsonc`/`.json` y no da falsos rojos.
 3. **Repo sin `*.tf` y sin `despliegue.infra`**: el diagnóstico pregunta qué modelo se usa (no exige Terraform ni lo da por externo).
 4. **`.github/workflows/deploy.yml` ya existe**: no se toca y se imprime el YAML.
@@ -298,7 +298,7 @@ La skill no menciona ninguna organización ni cuenta.
 
 ### Task 8: Prueba en repos reales (solo lectura)
 
-- [ ] `node plugins/faro/hooks/harness.js despliegue` con `cwd` en una copia temporal de orbital o atlas (clonada en el scratchpad o con `git worktree`). Anotar los hallazgos; no tocar esos repos desde esta sesión.
+- [ ] `node plugins/faro/hooks/harness.js despliegue` con `cwd` en una copia temporal de un repo real que ya use esas capas (clonada en el scratchpad o con `git worktree`). Anotar los hallazgos; no tocar ese repo desde esta sesión.
 - [ ] Lo mismo en una copia de `aws-identity`. Lo esperado:
   - `tf-infra-indefinida`, o `tf-externa` si se añade `despliegue.infra: "externa"` a la copia;
   - hexagonal declarada sin violaciones;

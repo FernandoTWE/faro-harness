@@ -156,10 +156,11 @@ module.exports = function () {
     // process.exit tras escribir: el pool keep-alive de fetch mantiene vivo el proceso y sin el la
     // llamada se quedaba colgada hasta el timeout (reproducido). El write con callback evita cortar
     // la salida en Windows, donde las tuberias son asincronas.
-    const script = "const fin=s=>process.stdout.write(s,()=>process.exit(0));const b=new URLSearchParams(JSON.parse(process.argv[2]));fetch(process.argv[1],{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:b}).then(r=>r.json()).then(j=>fin(JSON.stringify(j))).catch(()=>fin('{}'))";
+    // Los secretos van por el entorno del hijo, no por argv, para que no se vean en la lista de procesos.
+    const script = "const fin=s=>process.stdout.write(s,()=>process.exit(0));const b=new URLSearchParams(JSON.parse(process.env.FARO_OAUTH_BODY));fetch(process.argv[1],{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:b}).then(r=>r.json()).then(j=>fin(JSON.stringify(j))).catch(()=>fin('{}'))";
     let t = {};
     try {
-      const out = execFileSync(process.execPath, ['-e', script, url, JSON.stringify(body)], { windowsHide: true, encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] });
+      const out = execFileSync(process.execPath, ['-e', script, url], { env: { ...process.env, FARO_OAUTH_BODY: JSON.stringify(body) }, windowsHide: true, encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] });
       t = JSON.parse(out || '{}');
     } catch { t = {}; }
     if (!t.access_token) { guardar({ renovacion_fallida: Date.now() }); return caducado ? null : undefined; }

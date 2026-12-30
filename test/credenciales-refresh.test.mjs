@@ -106,3 +106,19 @@ test('tras una renovacion FALLIDA no se reintenta en cada llamada: 10 min de esp
     assert.ok(leer(fichero).renovacion_fallida, 'debe quedar registrado el fallo para el backoff');
   } finally { s.cerrar(); }
 });
+
+test('la renovación NO pasa secretos por la línea de comandos (se ve en la lista de procesos)', async () => {
+  const s = await servidor([{ status: 200, body: { access_token: 'NUEVO', refresh_token: 'R2', expires_in: 7200 } }]);
+  const dir = tmp('argv'); const registro = path.join(dir, 'argv.txt'); const espia = path.join(dir, 'espia.cjs');
+  fs.writeFileSync(espia, `require('fs').appendFileSync(${JSON.stringify(registro)}, JSON.stringify([...process.execArgv, ...process.argv]) + '\\n');`);
+  const previo = process.env.NODE_OPTIONS;
+  try {
+    const { c } = await cred({ token: 'VIEJO', refresh_token: 'REFRESH-SECRETO', client_secret: 'CLIENTE-SECRETO', expira: Date.now() - 1000, client_id: 'app1', forja: 'gitlab' }, s.url);
+    process.env.NODE_OPTIONS = `--require "${espia.replace(/\\/g, '/')}"`;
+    assert.strictEqual(c.tokenPara('gitlab.com'), 'NUEVO');
+    const argv = fs.readFileSync(registro, 'utf8');
+    assert.match(argv, /oauth\/token/, 'el espía tiene que haber visto el proceso de renovación');
+    assert.doesNotMatch(argv, /REFRESH-SECRETO|CLIENTE-SECRETO/);
+    assert.strictEqual(s.peticiones()[0].refresh_token, 'REFRESH-SECRETO', 'el secreto sigue llegando al servidor');
+  } finally { if (previo === undefined) delete process.env.NODE_OPTIONS; else process.env.NODE_OPTIONS = previo; s.cerrar(); }
+});

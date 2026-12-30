@@ -114,6 +114,19 @@ test('aplicar: reescribe rutas citadas, .gitignore y permisos; no toca URLs ni l
   assert.ok(allow.includes('Edit(faro/STATUS.md)') && allow.includes('Bash(git status*)'), allow.join(' '));
 });
 
+test('aplicar: lo citado que no es una ruta de FARO queda igual, aunque lleve // , .. o barras invertidas', () => {
+  const citas = ['git ls-remote https://github.com/x/y.git', 'https://x.test//a', 'src/../lib/a.js', 'apps\\web/src/a.js', 'a//b'];
+  const d = repo({
+    'ESTADO.md': '# x\n',
+    'gestion/risks.md': '# r\n',
+    'README.md': citas.map((c) => '- ' + '\x60' + c + '\x60').join('\n') + '\n- \x60./gestion/risks.md\x60\n',
+  });
+  assert.strictEqual(mig.aplicar(d).ok, true);
+  const t = leer(d, 'README.md');
+  for (const c of citas) assert.ok(t.includes('\x60' + c + '\x60'), c + ' cambió:\n' + t);
+  assert.ok(t.includes('\x60faro/governance/risks.md\x60'), t);
+});
+
 test('el historial (cambios archivados, ADR, CHANGELOG) conserva sus citas; sus enlaces si se recalculan', () => {
   const d = repo({
     'ESTADO.md': '# x\n',

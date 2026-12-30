@@ -45,7 +45,7 @@ test('un plan de superpowers en su ruta por defecto se BLOQUEA y se dice donde v
   assert.ok(h, 'el hook no respondio nada: el gate no salto');
   assert.strictEqual(h.permissionDecision, 'deny');
   assert.match(h.permissionDecisionReason, /tasks\.md de un cambio/);
-  assert.match(h.permissionDecisionReason, /gestion\/cambios\/changes\/<cambio>\/tasks\.md/);
+  assert.match(h.permissionDecisionReason, /faro\/changes\/<cambio>\/tasks\.md/);
 });
 
 test('una carpeta plans/ en la raiz tambien se bloquea (no solo la ruta de superpowers)', () => {

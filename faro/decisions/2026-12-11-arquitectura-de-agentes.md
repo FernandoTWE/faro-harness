@@ -4,7 +4,7 @@
 
 ## Contexto
 
-En el proyecto orbital (GitLab) tres agentes trabajaban en paralelo sobre zonas que se solapaban: !145 subía dependencias, !146 (runtime AWS) añadía dependencias y !147 (aprobaciones) iba por su lado. !145 y !146 chocaron en `apps/control/package.json`, `packages/runtime/package.json`, `packages/web-core/package.json` y `pnpm-lock.yaml`. En este mismo repo, #68 y #70 chocaron en `plugin.json` y `CHANGELOG.md`, porque todo PR los toca.
+En un proyecto real (GitLab) tres agentes trabajaban en paralelo sobre zonas que se solapaban: el MR A subía dependencias, el MR B (runtime AWS) añadía dependencias y el MR C (aprobaciones) iba por su lado. El MR A y el MR B chocaron en `apps/control/package.json`, `packages/runtime/package.json`, `packages/web-core/package.json` y `pnpm-lock.yaml`. En este mismo repo, #68 y #70 chocaron en `plugin.json` y `CHANGELOG.md`, porque todo PR los toca.
 
 En ningún caso el problema era de código. Había **varios escritores sobre los mismos ficheros**, y ninguno veía lo que hacían los otros.
 

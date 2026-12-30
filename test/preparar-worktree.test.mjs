@@ -69,6 +69,11 @@ test('preparar no pisa lo que ya hay, no instala si ya hay node_modules y respet
   fs.writeFileSync(path.join(r.ruta, '.faro.json'), JSON.stringify({ worktrees: { instalar: false } }));
   fs.rmSync(path.join(r.ruta, 'node_modules'), { recursive: true });
   assert.equal(P.preparar(r.ruta, { ejecutar: () => assert.fail('no debe instalar') }).orden, null);
+  // layout vigente: la configuración vive en faro/config.json
+  fs.rmSync(path.join(r.ruta, '.faro.json'));
+  fs.mkdirSync(path.join(r.ruta, 'faro'), { recursive: true });
+  fs.writeFileSync(path.join(r.ruta, 'faro', 'config.json'), JSON.stringify({ worktrees: { instalar: false } }));
+  assert.equal(P.preparar(r.ruta, { ejecutar: () => assert.fail('no debe instalar') }).orden, null, 'faro/config.json también cuenta');
 });
 
 test('configurarOrca: deja el script en el repo y engancha scripts.setup sin pisar uno existente', () => {

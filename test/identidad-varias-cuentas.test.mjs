@@ -14,7 +14,7 @@ function modulo({ remote = 'git@github.com:OrgA/repo.git', saludo = 'Hi ana-b! Y
   const CRED = {
     // ultimo login: ana-b (OrgB); la cuenta de OrgA es ana-a
     entrada: () => ({ token: 'x', user: { login: 'ana-b' } }),
-    cuentaPara: (host, owner) => (String(owner).toLowerCase() === 'orga' ? { token: 'y', user: { login: 'ana-a', email: 'ana@a.test' } } : null),
+    cuentaPara: (host, owner) => (/^git(hub|lab)\.com$/.test(host) && String(owner).toLowerCase() === 'orga' ? { token: 'y', user: { login: 'ana-a', email: 'ana@a.test' } } : null),
   };
   const runCmd = (cmd, args) => { ssh.push([cmd, ...args].join(' ')); return /ssh/.test(cmd) ? saludo : ''; };
   const m = crear({ git, CRED, ROOT: process.cwd(), IS_TEMPLATE: false, runCmd, ghApi: () => null, ghRepo: () => null,
@@ -50,4 +50,13 @@ test('GitLab: reconoce el saludo SSH', () => {
   const { m } = modulo({ remote: 'git@gitlab.com:grupo/proy.git', saludo: 'Welcome to GitLab, @Ana.B!' });
   assert.strictEqual(m.sshIdentity(), 'ana.b');
   assert.ok(m.avisoSshAjeno('ana-a').includes('https://gitlab.com/grupo/proy.git'));
+});
+
+test('remoto con alias SSH: cuenta de la org por el host real, la clave se prueba con el alias', () => {
+  const { m, ssh } = modulo({ remote: 'git@github.com-trabajo:OrgA/repo.git' });
+  assert.strictEqual(m.authIdentity().login, 'ana-a');
+  assert.strictEqual(ssh.length, 0);
+  const aviso = m.avisoSshAjeno('ana-a');
+  assert.match(ssh[0], /git@github\.com-trabajo$/, 'ssh usa el alias: decide que clave se presenta');
+  assert.ok(aviso.includes('git remote set-url origin https://github.com/OrgA/repo.git'), aviso);
 });

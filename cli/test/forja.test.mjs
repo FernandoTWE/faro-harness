@@ -45,3 +45,11 @@ test('url con usuario y token embebidos: el host se extrae limpio', () => {
   const f = detectarForja('https://x-access-token:ghp_abc@github.com/acme/faro-cli.git');
   assert.equal(f.forja, 'github'); assert.equal(f.host, 'github.com'); assert.equal(f.path, 'acme/faro-cli');
 });
+
+test('alias SSH: github.com-trabajo y gitlab.com-cliente son github.com y gitlab.com', () => {
+  const g = detectarForja('git@github.com-trabajo:OrgA/x.git');
+  assert.deepEqual([g.forja, g.host, g.owner, g.selfHosted], ['github', 'github.com', 'OrgA', false]);
+  const l = detectarForja('git@gitlab.com-cliente:grupo/a/x.git');
+  assert.deepEqual([l.forja, l.host, l.path], ['gitlab', 'gitlab.com', 'grupo/a/x']);
+  assert.equal(detectarForja('git@gitlab.com-x.empresa.com:g/x.git').forja, 'desconocida');
+});

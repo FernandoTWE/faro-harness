@@ -547,7 +547,7 @@ Las credenciales se guardan en tu equipo y nunca en el repo.
 [issues](https://github.com/FernandoTWE/faro-harness/issues?q=is%3Aissue),
 [PR](https://github.com/FernandoTWE/faro-harness/pulls?q=is%3Apr),
 [releases](https://github.com/FernandoTWE/faro-harness/releases), [CHANGELOG](CHANGELOG.md) y
-[decisiones](faro/gestion/decisions/), con su porqué. También los resultados que no salieron como esperábamos, como el
+[decisiones](faro/decisions/), con su porqué. También los resultados que no salieron como esperábamos, como el
 [banco del grafo](bench/grafo/RESULTADOS.md).
 
 **Participa:**

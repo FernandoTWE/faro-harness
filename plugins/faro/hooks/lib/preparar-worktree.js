@@ -42,9 +42,13 @@ function ordenInstalar(gestor, ruta) {
   }[gestor] || null;
 }
 
-// La configuracion del repo: worktrees.instalar en .faro.json (una orden propia, o false para no instalar).
+// La configuracion del repo: worktrees.instalar en faro/config.json o, sin migrar, .faro.json (una orden propia, o false para no instalar).
 function configDe(ruta) {
-  try { return (JSON.parse(fs.readFileSync(path.join(ruta, '.faro.json'), 'utf8')).worktrees) || {}; } catch { return {}; }
+  // Sin require de otras libs: este fichero se copia suelto a scripts/ y debe funcionar sin FARO.
+  for (const f of ['faro/config.json', '.faro.json']) {
+    try { return JSON.parse(fs.readFileSync(path.join(ruta, f), 'utf8')).worktrees || {}; } catch { /* siguiente */ }
+  }
+  return {};
 }
 
 // Lo que hay que copiar del principal: los ignorados que casan con .worktreeinclude (sintaxis de
