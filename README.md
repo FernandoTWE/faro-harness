@@ -92,6 +92,8 @@ El harness avisa en sesión si a un repo le falta este bloque o el `autoUpdate`.
   oficiales viene **desactivado por defecto** — sin ese flag NO se actualiza solo. Con él, Claude Code
   comprueba novedades al arrancar sesión (con hasta ~10 min de retardo aleatorio).
 - **Manual/inmediato**: `/plugin update faro@faro-marketplace` (o desde el menú `/plugin`).
+- **Aviso**: FARO dice al abrir sesión si hay una versión nueva (consulta en segundo plano, una vez al
+  día como mucho, sin enviar datos). Se apaga con `FARO_SIN_AVISO_VERSION=1`.
 - La versión instalada aparece en `/plugin` → faro. Novedades: `CHANGELOG.md`.
 
 **Problemas frecuentes**

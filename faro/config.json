@@ -124,6 +124,7 @@
           "plugins/faro/hooks/lib/referencias.js",
           "plugins/faro/hooks/lib/grafo.js",
           "plugins/faro/hooks/lib/ir-cli.js",
+          "plugins/faro/hooks/lib/aviso-version.js",
           "plugins/faro/hooks/lib/integradas-cache.js"
         ],
         "tests": [
@@ -134,6 +135,7 @@
           "test/grafo-cableado.test.mjs",
           "test/motor-prompt-sin-bloque-fijo.test.mjs",
           "test/arranque-rapido.test.mjs",
+          "test/aviso-version.test.mjs",
           "test/contexto-arranque.test.mjs"
         ]
       },
