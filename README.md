@@ -231,7 +231,7 @@ La idea es una: **no repetir trabajo cuyo resultado ya se conoce y, ante la duda
 | **Solo lo afectado** | `validate --gates` corre los tests que alcanza el cambio (`--changed` en Vitest, `--changedSince` en Jest), con los que fallaron primero. En un monorepo, solo las apps tocadas | `--completo`, `--todas`, `--app <id>` |
 | **Caché de validaciones** | Si el código de la app, sus dependencias internas y la configuración global no han cambiado, no se repite el gate. Solo guarda resultados en verde, van firmados y caducan a los 14 días | `--sin-cache` o `FARO_SIN_CACHE=1` |
 | **Turnos para lo pesado** | Varias sesiones a la vez no saturan el equipo: como mucho 2 trabajos pesados simultáneos, con memoria mínima libre y tiempo límite. Los núcleos se reparten entre ellos | `FARO_PESADOS`, `FARO_WORKERS`, `FARO_MEM_MIN_MB` |
-| **Worktrees listos** | Al crear uno, copia los ficheros locales declarados en `.worktreeinclude` e instala dependencias. Borrarlo es un renombrado; el vaciado va aparte | `harness.js worktrees --crear <rama>` |
+| **Worktrees listos** | Al crear uno, copia los ficheros locales declarados en `.worktreeinclude` e instala dependencias. Borrarlo es un renombrado; el vaciado va aparte. FARO retira solo los integrados y limpios, y le dice al orquestador cuándo repartir en subagentes y cómo integrar | `harness.js worktrees --crear <rama>` |
 
 ### En el CI
 
@@ -242,7 +242,7 @@ La idea es una: **no repetir trabajo cuyo resultado ya se conoce y, ante la duda
 | **Un pipeline por PR** | El PR se abre ya validado y listo, sin pasar por borrador |
 | **Cancela lo superado** | Un commit nuevo detiene el pipeline anterior del mismo PR. En `main`, nunca |
 | **Tests afectados en el PR, todos en `main`** | Si el cambio toca algo global (lockfile, configuración, migraciones), corre la suite completa |
-| **Documentación, sin instalar nada** | Si solo cambian documentos, los gates salen en verde al momento. Si no se puede calcular el diff, corre todo |
+| **Documentación, sin instalar nada** | Si solo cambian documentos, los gates salen en verde al momento, en la petición y en `main`. Si no se puede calcular el diff, corre todo |
 | **Borradores sin gasto** | No consumen minutos hasta que se marcan listos |
 | **Cachés y monorepo** | Dependencias por lockfile y, con Turborepo o Nx, solo los paquetes afectados |
 | **Base de datos como plantilla** | Las migraciones se aplican una vez y cada test clona el resultado |

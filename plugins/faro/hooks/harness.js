@@ -1514,6 +1514,7 @@ function indiceSesion({ cabecera, comunicacion, resumen, funcionalL, estadoBloqu
     { prio: 1, lineas: ciclos.length ? ciclos : [specProtocolBreve()[0]] },
     { prio: 1, lineas: misTareasLines({ soloIds: true }) },
     { prio: 1, lineas: specProtocolIndice() },
+    { prio: 1, lineas: SIN_ADOPTAR ? [] : [require('./lib/worktrees.js').PARALLEL_WORK_HINT] },
     { prio: 2, lineas: avisos },
   ], CM.PRESUPUESTO_SESION, puntero, (l) => reescribirRutas(l).length);
 }
@@ -3714,7 +3715,7 @@ function gitlabCiYaml(plan, gates, iac) {
   const filtro = plan.filtroCambios
     ? [`'export ${plan.filtroCambios}=""; if [ -n "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" ]; then git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"; export ${plan.filtroCambios}="--filter=...[origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME]"; fi'`]
     : [];
-  const script = [ymlComillas(ciAhorro().traerBaseGitlab()), ymlComillas(ciAhorro().soloDocsGitlab()), ...(plan.install ? [plan.install] : []), ...filtro, ...gates.map((g) => (plan.mode !== 'monorepo' && ciAhorro().enfocarTests(ROOT, g, 'gitlab')) ? ymlComillas(ciAhorro().enfocarTests(ROOT, g, 'gitlab')) : g.run)];
+  const script = [ymlComillas(ciAhorro().traerBaseGitlab()), ymlComillas(ciAhorro().soloDocsGitlab()), ymlComillas(ciAhorro().soloDocsPushGitlab()), ...(plan.install ? [plan.install] : []), ...filtro, ...gates.map((g) => (plan.mode !== 'monorepo' && ciAhorro().enfocarTests(ROOT, g, 'gitlab')) ? ymlComillas(ciAhorro().enfocarTests(ROOT, g, 'gitlab')) : g.run)];
   // Gestor que no trae la imagen (pnpm, #143): before_script lo habilita y cache guarda su store.
   const before = plan.runtime.gitlabBefore || [];
   const variables = [
@@ -3799,9 +3800,10 @@ function githubCiYaml(plan, gates, iac) {
     '  merge_group:',
     // a mano (Actions > Run workflow): suite completa y e2e sobre la principal cuando alguien lo pida
     '  workflow_dispatch:',
-    // un push nuevo al mismo PR cancela el run superado; en la rama principal nunca se cancela
+    // un push nuevo al mismo PR cancela el run superado. En la principal, un grupo por run: con uno comun, GitHub
+    // descarta el que espera en cola, y su codigo quedaria sin probar si el siguiente solo trae documentacion.
     'concurrency:',
-    '  group: ci-${{ github.event.pull_request.number || github.ref }}',
+    '  group: ci-${{ github.event.pull_request.number || github.run_id }}',
     "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
     // el token del workflow solo lee: nada de lo generado escribe en el repo
     'permissions:',
@@ -3820,6 +3822,7 @@ function githubCiYaml(plan, gates, iac) {
     "      - if: github.event_name == 'pull_request'",
     '        run: |',
     `          ${ciAhorro().soloDocsGithub()}`,
+    ...ciAhorro().docsOnlyPushGithubStep(),
   ];
   // Desde aqui, cada paso del job gates se omite si el cambio es solo documentacion (el job sale en verde).
   const inicioPasos = lines.length;
@@ -3873,7 +3876,7 @@ function githubCiYaml(plan, gates, iac) {
   if (e2e) {
     lines.push('  e2e:', '    needs: gates', "    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'", '    runs-on: ubuntu-latest',
       `    timeout-minutes: ${ciAhorro().TIMEOUT_MIN}`, '    steps:', `      - uses: ${ACCION_CHECKOUT}`, '        with:', '          fetch-depth: 2',
-      "      - if: github.event_name == 'push'", '        run: |', `          ${ciAhorro().soloDocsPushGithub()}`);
+      ...ciAhorro().docsOnlyPushGithubStep());
     const inicio = lines.length;
     for (const p of [...(plan.runtime.ghPre || []), ...(setup ? [setup] : [])]) {
       lines.push(`      - uses: ${p.uses}`);

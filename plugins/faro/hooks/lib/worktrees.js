@@ -325,6 +325,26 @@ function borrarRamaIntegrada(principal, rama) {
   if (integrado(principal, base, head)) ok(principal, ['branch', '-D', rama]);
 }
 
+/**
+ * Carpetas de .claude/worktrees/ que git ya no reconoce como worktree (registro podado, repo movido de disco).
+ * Solo se citan: sin git no se puede saber si guardan trabajo, asi que FARO no las borra.
+ */
+function orphanFolders(root, o = {}) {
+  const all = entradas(root);
+  if (!all.length) return [];
+  const folder = path.join(all[0].ruta, CARPETA);
+  const now = Number.isFinite(o.ahora) ? o.ahora : Date.now();
+  let dirs;
+  try { dirs = fs.readdirSync(folder, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== PAPELERA); } catch { return []; }
+  return dirs.map((d) => path.join(folder, d.name))
+    .filter((dir) => !all.some((e) => igual(e.ruta, dir) || dentroDe(dir, e.ruta)))
+    .filter((dir) => { try { return now - fs.statSync(dir).mtimeMs >= edadMinimaMs(o); } catch { return false; } })
+    .map((dir) => path.basename(dir)).sort();
+}
+
+// Lo que el orquestador lee al abrir sesion: cuando repartir en worktrees y quien los recoge.
+const PARALLEL_WORK_HINT = 'TRABAJO EN PARALELO: con 2 o mas tareas independientes que escriben codigo, un subagente por tarea con isolation: "worktree" (o `harness.js worktrees --crear <rama>`); no para leer ni si tocan los mismos ficheros. El subagente prueba y hace commit en SU rama, sin push ni PR; TU integras: partes de un mismo cambio -> juntas sus ramas en la tuya, pruebas y UNA peticion a main; cambios independientes -> una peticion por rama. FARO borra solo los worktrees ya integrados y limpios. Detalle: skill faro:ramas.';
+
 /** Barrido de arranque de sesion: borra lo seguro y devuelve el aviso de lo que queda ('' si nada). Nunca lanza. */
 function avisoCorto(root, opts) {
   try {
@@ -332,6 +352,8 @@ function avisoCorto(root, opts) {
     const partes = [];
     if (borrados.length) partes.push(`FARO: ${borrados.length === 1 ? 'borrado 1 worktree de agente' : `borrados ${borrados.length} worktrees de agentes`} ya integrado${borrados.length === 1 ? '' : 's'} (${borrados.join(', ')}).`);
     if (pendientes.length) partes.push(`FARO: ${pendientes.length === 1 ? '1 worktree de agente sin limpiar' : `${pendientes.length} worktrees de agentes sin limpiar`}: ${pendientes.map((p) => `${p.nombre} (${p.motivo})`).join(', ')}. Revisalos con: node harness.js worktrees.`);
+    const orphans = orphanFolders(root, opts);
+    if (orphans.length) partes.push(`FARO: ${orphans.length === 1 ? '1 carpeta' : `${orphans.length} carpetas`} en .claude/worktrees que git ya no reconoce. Revisalas con: node harness.js worktrees.`);
     return partes.join(' ');
   } catch { return ''; }
 }
@@ -371,9 +393,11 @@ function cli(argv, { root, out = (t) => console.log(t) } = {}) {
   lineas.push(`Worktrees de FARO: ${ws.length} (de agentes en .claude/worktrees y, por su rama, los de otras herramientas)`);
   for (const w of ws) lineas.push(`  ${w.nombre}${w.rama ? ` · ${w.rama}` : ''}${w.externo ? ` · ${w.ruta}` : ''} · ${w.motivo ? `se queda: ${w.motivo}` : 'borrable (limpio e integrado)'}`);
   if (!limpiar && ws.some((w) => !w.motivo)) lineas.push('Borra los marcados como borrables con: node harness.js worktrees --limpiar');
+  const orphans = orphanFolders(root);
+  if (orphans.length) lineas.push(`Carpetas que git ya no reconoce como worktree (${orphans.length}): ${orphans.join(', ')}`, '  FARO no las borra: comprueba que no guardan nada que no esté en el historial y bórralas a mano.');
   if (gitignoreFalta(root)) lineas.push(`Falta ${LINEA_IGNORE} en el .gitignore: node harness.js worktrees --ignorar`);
   out(lineas.join('\n'));
   return 0;
 }
 
-module.exports = { CARPETA, LINEA_IGNORE, entradas, clasificar, barrer, regenerable, bloqueadores, motivoBloqueo, listarProcesos, vaciarPapelera, ignoradosValiosos, avisoCorto, gitignoreFalta, asegurarGitignore, cli };
+module.exports = { PARALLEL_WORK_HINT, orphanFolders, CARPETA, LINEA_IGNORE, entradas, clasificar, barrer, regenerable, bloqueadores, motivoBloqueo, listarProcesos, vaciarPapelera, ignoradosValiosos, avisoCorto, gitignoreFalta, asegurarGitignore, cli };
