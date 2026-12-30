@@ -20,6 +20,8 @@ module.exports = function (g) {
   let _authId;
   const run = g.runCmd || ((cmd, args, ms) => { try { return execFileSync(cmd, args, { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: ms || 6000, stdio: ['ignore', 'pipe', 'pipe'] }).toString(); } catch (e) { return String((e && (e.stdout || e.stderr)) || ''); } });
   const hostDe = (remote) => (remote.match(/@([^:/]+)/) || [])[1] || (remote.match(/\/\/([^/]+)\//) || [])[1] || null;
+  // Host de la forja (tokens, API, URL https): el alias SSH solo sirve para probar la clave en sshIdentity.
+  const hostForja = (remote) => { const h = hostDe(remote); return h ? require('./forge.js').hostReal(h) : null; };
   const remotoSsh = (remote) => /^git@|^ssh:\/\//.test(String(remote || '').trim());
   // Dueno del repo (org de GitHub o grupo de GitLab), para elegir la cuenta de ESA org en el almacen.
   const ownerDelRepo = () => { try { return require('./forge.js').detect(git).owner || null; } catch { return null; } };
@@ -47,7 +49,7 @@ module.exports = function (g) {
     if (!login || !remotoSsh(remote)) return null;
     const clave = sshIdentity();
     if (!clave || clave === String(login).toLowerCase()) return null;
-    const host = hostDe(remote);
+    const host = hostForja(remote);
     const ruta = (remote.trim().match(/^(?:ssh:\/\/)?git@[^:/]+[:/](.+?)(?:\.git)?$/) || [])[1];
     const https = host && ruta ? `https://${host}/${ruta}.git` : '<url https del repo>';
     return `⚠ Tu clave SSH es de @${clave}, pero en este repo trabajas como @${login}: los push por SSH saldrian con @${clave} (o fallarian). Pasa el remoto a HTTPS, que usa tu sesion de @${login}: git remote set-url origin ${https}`;
@@ -57,7 +59,7 @@ module.exports = function (g) {
     if (_authId !== undefined) return _authId;
     _authId = { login: null, email: null, source: null };
     const remote = git('remote', 'get-url', 'origin') || '';
-    const host = hostDe(remote);
+    const host = hostForja(remote);
     // EL ALMACEN MANDA: el CLI ya guardo QUIEN eres en cada forja al autenticarte (tokens[host].user).
     // Sin esto se sondeaba la RED en cada arranque de sesion — gh api (6s), ssh -T (8s) y curl de
     // eventos (8s) — y con gh sin instalar el arranque costaba ~12s medidos. La respuesta ya la

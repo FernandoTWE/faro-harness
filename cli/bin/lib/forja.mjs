@@ -10,6 +10,11 @@
 const RE_GITHUB = /(^|\.)github\.com$/i;
 const RE_GITLAB = /(^|\.)gitlab\.com$/i;
 
+// ALIAS SSH (~/.ssh/config, 'Host github.com-trabajo' con HostName github.com): la forma habitual de tener una
+// clave por cuenta. Para tokens y API el host es el real; el remoto no se toca y git/ssh siguen usando el alias.
+// Sin puntos tras el guion: 'gitlab.com-x.empresa.com' es un dominio de verdad.
+const hostReal = (host) => String(host || '').toLowerCase().replace(/^(github\.com|gitlab\.com)-[^.]+$/, '$1');
+
 function hostDe(remote) {
   const r = String(remote || '').trim();
   if (!r) return null;
@@ -27,7 +32,7 @@ function detectarForja(remote, perfiles = [], declarada = null) {
   const vacio = { forja: 'desconocida', host: null, owner: null, project: null, path: null, remote: remote || null, selfHosted: false, declarada: false };
   const hd = hostDe(remote);
   if (!hd) return vacio;
-  const host = hd.host.toLowerCase();
+  const host = hostReal(hd.host);
   const path = hd.rutaRaw.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.git$/i, '');
   if (!path) return { ...vacio, host };
   const segs = path.split('/').filter(Boolean);

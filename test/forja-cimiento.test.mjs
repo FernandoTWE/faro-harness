@@ -154,3 +154,17 @@ test('cableado: /faro:pr y el gestor usan pr crear y ya no mandan parar en GitLa
   const g = fs.readFileSync(path.join(RAIZ, 'plugins/faro/agents/gestor-forja.md'), 'utf8');
   assert.ok(!/harness todavía no sabe operarlo/.test(g), 'GitLab ya se opera; el agente no debe decir lo contrario');
 });
+
+test('alias SSH (github.com-trabajo, gitlab.com-cliente): es github.com/gitlab.com, no un servidor propio', async () => {
+  const { detect } = (await import(`file://${path.join(HOOKS, 'lib', 'forge.js').replace(/\\/g, '/')}`)).default;
+  for (const [url, forge, host, owner] of [
+    ['git@github.com-trabajo:OrgA/x.git', 'github', 'github.com', 'OrgA'],
+    ['ssh://git@github.com-trabajo/OrgA/x.git', 'github', 'github.com', 'OrgA'],
+    ['git@gitlab.com-cliente:grupo/a/x.git', 'gitlab', 'gitlab.com', 'grupo'],
+  ]) {
+    const f = detect(url);
+    assert.deepStrictEqual([f.forge, f.host, f.owner, f.selfHosted], [forge, host, owner, false], url);
+    assert.strictEqual(f.remote, url, 'el remoto se conserva: git y ssh siguen usando el alias');
+  }
+  assert.strictEqual(detect('git@gitlab.com-x.empresa.com:g/x.git').host, 'gitlab.com-x.empresa.com', 'un dominio real no es un alias');
+});
