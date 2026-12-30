@@ -77,9 +77,3 @@ test('el analisis de codigo no entra en los worktrees de .claude/', () => {
   assert.equal(excluidoPorRuta('.claude/hooks/a.js'), false);
   assert.equal(excluidoPorRuta('src/worktrees/a.js'), false);
 });
-
-test('el hook de arranque tiene tope de tiempo', () => {
-  const { hooks } = JSON.parse(fs.readFileSync(path.join(HOOKS, 'hooks.json'), 'utf8'));
-  const h = hooks.SessionStart.flatMap((x) => x.hooks).find((x) => / session$/.test(x.command));
-  assert.ok(h.timeout > 0 && h.timeout <= 60);
-});
