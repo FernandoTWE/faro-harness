@@ -362,3 +362,86 @@ test('completarPr: asignada a quien la abre y con el hito de su issue (GitHub y 
   await (await gitlab()).completarPr(3, {});
   assert.deepStrictEqual(ll.find((x) => x.metodo === 'PUT').body, { assignee_ids: [11] }, 'sin hito en la issue no se toca el hito');
 });
+
+// ---------- gestionar tareas y peticiones: listar, reabrir, editar ----------
+const intent = async () => (await import(url('lib/forge-intencion.js'))).default;
+
+test('reabrir una tarea: cada forja con su API, y GitLab quita la marca de descartada', async () => {
+  let ll = apiFalsa(GH, [[/issues\/7$/, 'PATCH', () => ({ status: 200, body: { number: 7 } })], [/issues\/7\/comments$/, 'POST', () => ({ status: 201, body: {} })]]);
+  const gh = await github();
+  const out = await capturar(async () => (await intent()).cmdIssue(gh, ['reopen', '7', 'vuelve a fallar']));
+  assert.match(out, /#7 reabierta/);
+  assert.deepStrictEqual(ll[0].body, { state: 'open', state_reason: 'reopened' });
+  assert.match(ll[1].body.body, /vuelve a fallar/);
+  ll = apiFalsa(GL, [[/issues\/7$/, 'GET', () => ({ status: 200, body: incidencia({ state: 'closed', labels: ['tipo::bug', 'faro:descartado'] }) })], [/issues\/7$/, 'PUT', () => ({ status: 200, body: incidencia() })]]);
+  assert.ok((await (await gitlab()).reopenIssue(7)).ok);
+  assert.deepStrictEqual(ll.find((l) => l.metodo === 'PUT').body, { state_event: 'reopen', remove_labels: 'faro:descartado' });
+});
+
+test('si no se puede reabrir, sale con error y NO deja el motivo escrito', async () => {
+  const ll = apiFalsa(GH, [[/issues\/7$/, 'PATCH', () => ({ status: 403, body: { message: 'Forbidden' } })]]);
+  const gh = await github();
+  assert.match(await capturar(async () => (await intent()).cmdIssue(gh, ['reopen', '7', 'x'])), /No pude reabrir #7: Forbidden/);
+  assert.ok(!ll.some((l) => l.metodo === 'POST'));
+});
+
+test('issue list: mismos filtros en las dos forjas; en GitHub los PR no son tareas', async () => {
+  let ll = apiFalsa(GH, [[/issues\?/, 'GET', () => ({ status: 200, body: [{ number: 1, title: 'A', state: 'open', labels: [{ name: 'bug' }], assignees: [] }, { number: 2, title: 'PR', state: 'open', pull_request: {} }] })]]);
+  const gh = await github();
+  const out = await capturar(async () => (await intent()).cmdIssue(gh, ['list', '--label', 'bug', '--assignee', '@ana']));
+  assert.match(out, /#1 \[abierta\] A \[bug\]/); assert.doesNotMatch(out, /#2/);
+  assert.match(ll[0].ruta, /state=open&labels=bug&assignee=ana/);
+  ll = apiFalsa(GL, [[/labels\?/, 'GET', () => ({ status: 200, body: [{ name: 'tipo::bug' }] })], [/issues\?/, 'GET', () => ({ status: 200, body: [incidencia()] })]]);
+  const r = await (await gitlab()).listIssues({ labels: ['faro:bug'], search: 'caída' });
+  assert.deepStrictEqual(r.items.map((i) => i.number), [7]);
+  assert.match(ll.at(-1).ruta, /state=opened&labels=tipo%3A%3Abug&search=ca%C3%ADda/);
+});
+
+test('issue list avisa cuando hay mas de las que muestra', async () => {
+  apiFalsa(GH, [[/issues\?/, 'GET', () => ({ status: 200, body: [1, 2, 3].map((number) => ({ number, title: 't', state: 'open' })) })]]);
+  const gh = await github();
+  assert.match(await capturar(async () => (await intent()).cmdIssue(gh, ['list', '--limit', '2'])), /Hay mas de 2/);
+});
+
+test('issue edit: una etiqueta inexistente se rechaza sin escribir nada', async () => {
+  let ll = apiFalsa(GH, []);
+  assert.match((await (await github()).updateIssue(7, { title: 'N', addLabels: ['bgu'] })).msg, /'bgu' no existe/);
+  assert.ok(ll.every((l) => l.metodo === 'GET'));
+  ll = apiFalsa(GL, [[/labels\?/, 'GET', () => ({ status: 200, body: [{ name: 'bug' }] })]]);
+  assert.match((await (await gitlab()).updateIssue(7, { addLabels: ['bgu'] })).msg, /'bgu' no existe/);
+  assert.ok(ll.every((l) => l.metodo === 'GET'));
+});
+
+test('issue edit: titulo, etiquetas y persona', async () => {
+  const ll = apiFalsa(GH, [
+    [/labels\/bug$/, 'GET', () => ({ status: 200, body: {} })], [/issues\/7$/, 'PATCH', () => ({ status: 200, body: { assignees: [{ login: 'Ana' }] } })],
+    [/issues\/7\/labels$/, 'POST', () => ({ status: 200, body: [] })], [/issues\/7\/labels\/old$/, 'DELETE', () => ({ status: 200, body: [] })],
+  ]);
+  const gh = await github();
+  assert.match(await capturar(async () => (await intent()).cmdIssue(gh, ['edit', '7', '--title', 'Nuevo', '--add-label', 'bug', '--remove-label', 'old', '--assignee', 'ana'])), /#7 actualizada/);
+  assert.deepStrictEqual(ll.filter((l) => l.metodo !== 'GET').map((l) => l.metodo), ['PATCH', 'POST', 'DELETE']);
+});
+
+test('issue edit: GitHub ignora en silencio a quien no puede asignar; FARO lo dice', async () => {
+  apiFalsa(GH, [[/issues\/7$/, 'PATCH', () => ({ status: 200, body: { assignees: [] } })]]);
+  assert.match((await (await github()).updateIssue(7, { assignee: 'nadie' })).msg, /no permite asignar/);
+});
+
+test('issue close respeta la guarda del Backlog', async () => {
+  const ll = apiFalsa(GH, [[/issues\/7$/, 'GET', () => ({ status: 200, body: { number: 7, milestone: { title: 'Backlog' } } })]]);
+  const gh = await github();
+  assert.match(await capturar(async () => (await intent()).cmdIssue(gh, ['close', '7'])), /sigue en/);
+  assert.ok(!ll.some((l) => l.metodo === 'PATCH'));
+});
+
+test('pr close, reopen y comment en las dos forjas', async () => {
+  let ll = apiFalsa(GH, [[/pulls\/3$/, 'PATCH', () => ({ status: 200, body: {} })], [/issues\/3\/comments$/, 'POST', () => ({ status: 201, body: {} })]]);
+  const gh = await github();
+  assert.match(await capturar(async () => (await intent()).cmdPrAction(gh, 'close', ['3', 'duplicada'])), /cerrada sin integrar/);
+  assert.deepStrictEqual(ll.map((l) => l.body), [{ state: 'closed' }, { body: 'duplicada' }]);
+  ll = apiFalsa(GL, [[/merge_requests\/3$/, 'PUT', () => ({ status: 200, body: mr() })], [/merge_requests\/3\/notes$/, 'POST', () => ({ status: 201, body: {} })]]);
+  const gl = await gitlab();
+  await capturar(async () => (await intent()).cmdPrAction(gl, 'reopen', ['3']));
+  assert.match(await capturar(async () => (await intent()).cmdPrAction(gl, 'comment', ['3', 'hola'])), /Comentado en la peticion #3/);
+  assert.deepStrictEqual(ll.map((l) => l.body), [{ state_event: 'reopen' }, { body: 'hola' }]);
+});

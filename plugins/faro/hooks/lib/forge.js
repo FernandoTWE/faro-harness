@@ -129,7 +129,7 @@ const sinCapacidad = (forge, que) => (SIN_CAPACIDAD[forge] && SIN_CAPACIDAD[forg
 function reglaPlataforma(f) {
   if (f.forge === 'github') {
     return 'GITHUB / API (REGLA DURA — vale te pidan "/faro:pr" o solo "hazme/abre un PR" en lenguaje llano): para CUALQUIER operacion con la API de GitHub ' +
-      '(abrir/ver/validar PRs, rol, comentarios) usa SIEMPRE los comandos por intencion (`harness.js pr`, `harness.js issue <N>`, `harness.js comentar <N> "…"`) o `node .claude/hooks/harness.js gh <ruta> [METODO] [json]`, que YA llevan el TOKEN DEL HARNESS (~/.faro.json). ' +
+      '(abrir/ver/validar PRs, rol, comentarios) usa SIEMPRE los comandos por intencion (`harness.js pr [close|reopen|comment <N>]`, `harness.js issue <N>`, `harness.js issue list|reopen|close|edit`, `harness.js comentar <N> "…"`) o `node .claude/hooks/harness.js gh <ruta> [METODO] [json]`, que YA llevan el TOKEN DEL HARNESS (~/.faro.json). ' +
       'Abrir un PR = una llamada API: `node .claude/hooks/harness.js gh repos/<org>/<repo>/pulls POST \'{"title":"..","head":"<rama>","base":"main","body":".."}\'`. ' +
       'NUNCA uses el CLI `gh` ni lo pidas instalar, NUNCA busques el token en env/git-config, y NUNCA te rindas con "gh no instalado" ni caigas a push+enlace: `gh` NO hace falta. ' +
       'Si `harness.js gh` responde SIN_TOKEN, la UNICA accion correcta es `node .claude/hooks/harness.js auth` (device-flow, codigo de 6 digitos) y reintentar.';
@@ -137,7 +137,7 @@ function reglaPlataforma(f) {
   if (f.forge === 'gitlab') {
     return `PLATAFORMA = GITLAB (${f.host}${f.selfHosted ? ', autoalojado' : ''}) · proyecto '${f.path}' (REGLA DURA): para CUALQUIER operacion de plataforma usa los comandos por INTENCION del harness, ` +
       'que ya llevan la credencial de ESTE host (~/.faro.json > tokens): `harness.js role` (tu nivel de acceso) · `harness.js pr [rama-destino]` (peticiones abiertas) · ' +
-      '`harness.js pr crear --base <destino> --titulo "…"` (abrir peticion) · `harness.js issue <N>` (leer o editar una tarea) · `harness.js comentar <N> "…"` · `harness.js mis-tareas` · `harness.js asignar-tarea "<titulo>" <usuario> [<slug>] --tipo <tipo>` · `harness.js equipo` · `harness.js approvers` (quien aprueba DE VERDAD: solo miembros directos) · `harness.js clave` · ' +
+      '`harness.js pr crear --base <destino> --titulo "…"` (abrir peticion) · `harness.js issue <N>` (leer una tarea) · `harness.js issue list|reopen|close|edit` · `harness.js pr close|reopen|comment <N>` · `harness.js comentar <N> "…"` · `harness.js mis-tareas` · `harness.js asignar-tarea "<titulo>" <usuario> [<slug>] --tipo <tipo>` · `harness.js equipo` · `harness.js approvers` (quien aprueba DE VERDAD: solo miembros directos) · `harness.js clave` · ' +
       '`harness.js proteger [rama]` · `harness.js ci` (genera el pipeline desde tus gates) · `harness.js exigir-pipeline` (sin el, el pipeline solo informa) · `harness.js renombrar "<Nombre>"` · `harness.js hito [sync]` (fase = hito) · `harness.js tiempo <tarea> <2h>` (horas nativas) · `harness.js enlazar <t> bloquea <t2>`. ' +
       'NUNCA uses el CLI `glab` ni `curl` a la API, ni pidas pegar un token en el chat. Si un comando responde SIN_TOKEN, la UNICA accion correcta es `node .claude/hooks/harness.js auth` ' +
       '(login por codigo de 6 digitos si la instancia tiene aplicacion registrada; si no, el propio comando explica como usar un token personal) y reintentar. ' +

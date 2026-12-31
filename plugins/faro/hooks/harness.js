@@ -5655,6 +5655,7 @@ else if (cmd === 'pr' && ['ver', 'aprobar', 'mergear', 'bypass'].includes(proces
   else if (!/^\d+$/.test(iid || '')) { console.log(`Uso: harness.js pr ${sub} <numero>${sub === 'mergear' ? ' --confirmo [--squash|--sin-squash]' : sub === 'bypass' ? ' --motivo "<motivo de la persona>"' : ''}`); process.exit(1); }
   else fn(iid, process.argv.slice(5));
 }
+else if (cmd === 'pr' && ['close', 'reopen', 'comment'].includes(process.argv[3])) { const m = forjaMod(); if (!m) SIN_FORJA(`pr ${process.argv[3]}`); else require('./lib/forge-intencion.js').cmdPrAction(m, process.argv[3], process.argv.slice(4)); }
 else if (cmd === 'pr' && process.argv[3] === 'revisor') { const m = forjaMod(); if (!m) SIN_FORJA('pr revisor'); else require('./lib/forge-intencion.js').cmdPrRevisor(m, process.argv.slice(4)); }
 else if (cmd === 'pr' && process.argv[3] === 'estado') { const m = forjaMod(); if (!m || !m.estadoCi) SIN_FORJA('pr estado'); else cmdPrEstado(m); }
 else if (cmd === 'pr' && process.argv[3] === 'listo') { const m = forjaMod(); if (!m || !m.marcarListo) SIN_FORJA('pr listo'); else cmdPrListo(m); }

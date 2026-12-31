@@ -508,8 +508,7 @@ module.exports = function (g) {
 
   // cmdCerrarTarea: cierra una tarea como COMPLETADA. Guarda dura: lo que sigue en el Backlog NO se
   // puede dar por hecho — del Backlog solo se sale a una fase. Uso: harness.js cerrar-tarea <numero>
-  async function cmdCerrarTarea() {
-    const num = process.argv[3];
+  async function cmdCerrarTarea(num = process.argv[3]) {
     if (!num) { console.log('Uso: node .claude/hooks/harness.js cerrar-tarea <numero-issue>'); process.exit(1); }
     const R = ghRepo();
     if (!R) { console.log('No detecto el repo remoto (origin).'); return; }

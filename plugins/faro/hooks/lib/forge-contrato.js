@@ -5,9 +5,9 @@
 
 const OPERACIONES = Object.freeze([
   // Peticiones de integracion
-  'crearPr', 'marcarListo', 'activarAutoMerge', 'etiquetasIssue', 'etiquetarPr', 'completarPr', 'integrarPorPeticion', 'prAbiertoDe', 'prsDeRama', 'pedirRevision', 'comentarPeticion', 'cmdPr', 'cmdPrVer', 'cmdPrAprobar', 'cmdPrMergear', 'estadoCi', 'estadoCiCommit',
+  'crearPr', 'marcarListo', 'activarAutoMerge', 'etiquetasIssue', 'etiquetarPr', 'completarPr', 'integrarPorPeticion', 'prAbiertoDe', 'prsDeRama', 'pedirRevision', 'comentarPeticion', 'setPrState', 'cmdPr', 'cmdPrVer', 'cmdPrAprobar', 'cmdPrMergear', 'estadoCi', 'estadoCiCommit',
   // Tareas: lectura y escritura
-  'leerIssue', 'leerComentarios', 'adjuntosDeIssue', 'issueEstado', 'existeIssue', 'comentarIssue', 'cerrarIssue', 'editarCuerpoIssue', 'hechosTareas',
+  'leerIssue', 'leerComentarios', 'adjuntosDeIssue', 'issueEstado', 'existeIssue', 'comentarIssue', 'cerrarIssue', 'editarCuerpoIssue', 'hechosTareas', 'reopenIssue', 'listIssues', 'updateIssue',
   'cmdAsignarTarea', 'cmdDescartarTarea', 'cmdMisTareas', 'cmdMoverTarea', 'cmdCerrarTarea', 'cmdAmpliarTarea',
   // Etiquetas, hitos y publicacion
   'asegurarEtiquetaApp', 'cmdHito', 'syncHitos', 'publicarRelease',

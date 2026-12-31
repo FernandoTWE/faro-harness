@@ -4,7 +4,7 @@
 'use strict';
 
 module.exports = function (g) {
-  const { ghApi, ghRepo, ghToken, ghHost, ensureUser } = g;
+  const { ghApi, ghRepo, ghToken, ghHost, ensureUser, invalidarResumen = () => {} } = g;
   const issuePath = (R, num) => `repos/${R.org}/${R.repo}/issues/${num}`;
   const sinRepo = { ok: false, status: 0, body: null, msg: 'No detecto el repo remoto (origin).' };
 
@@ -104,5 +104,67 @@ module.exports = function (g) {
     return { ok: true, sha, ...ci.normalizarGithub({ checkRuns, statuses, anotaciones }) };
   }
 
-  return { leerIssue, leerComentarios, editarCuerpoIssue, pedirRevision, adjuntosDeIssue, asegurarEtiquetaApp, estadoCi, estadoCiCommit };
+  const refreshed = (r) => { if (r.ok) invalidarResumen(); return r; };
+  const patchIssue = async (num, body) => { const R = ghRepo(); return R ? refreshed(await ghApi(issuePath(R, num), { method: 'PATCH', body })) : sinRepo; };
+
+  const reopenIssue = (num) => patchIssue(num, { state: 'open', state_reason: 'reopened' });
+
+  // state: 'open' | 'closed'. Un PR ya fusionado no se puede reabrir: GitHub responde 422.
+  async function setPrState(num, state) {
+    const R = ghRepo();
+    if (!R) return sinRepo;
+    return refreshed(await ghApi(`repos/${R.org}/${R.repo}/pulls/${num}`, { method: 'PATCH', body: { state } }));
+  }
+
+  // -> { ok, items: [issue], more }. La lista de GitHub mezcla PR con issues: se filtran, y por eso se
+  // piden varias paginas hasta reunir 'limit'. more = quedan resultados sin mostrar.
+  async function listIssues({ state = 'open', labels = [], assignee = null, search = null, limit = 50 } = {}) {
+    const R = ghRepo();
+    if (!R) return sinRepo;
+    const items = [];
+    for (let page = 1; page <= 10; page++) {
+      let route;
+      if (search) {
+        const q = [search, `repo:${R.org}/${R.repo}`, 'is:issue', state === 'all' ? '' : `is:${state}`, ...labels.map((l) => `label:"${l}"`), assignee ? `assignee:${assignee}` : ''].filter(Boolean).join(' ');
+        route = `search/issues?q=${encodeURIComponent(q)}&per_page=100&page=${page}`;
+      } else {
+        route = `repos/${R.org}/${R.repo}/issues?state=${state}${labels.length ? `&labels=${encodeURIComponent(labels.join(','))}` : ''}${assignee ? `&assignee=${encodeURIComponent(assignee)}` : ''}&per_page=100&page=${page}`;
+      }
+      const r = await ghApi(route);
+      const batch = r.ok && r.body ? (search ? r.body.items : r.body) : null;
+      if (!Array.isArray(batch)) return r.ok ? { ...r, ok: false } : r;
+      items.push(...batch.filter((i) => !i.pull_request));
+      if (items.length > limit) return { ok: true, items: items.slice(0, limit), more: true };
+      if (batch.length < 100) return { ok: true, items, more: false };
+    }
+    return { ok: true, items, more: true };
+  }
+
+  // Etiquetas con altas y bajas sueltas (no la lista entera): no pisa lo que otra persona cambie a la vez.
+  // Una etiqueta que no existe se rechaza: GitHub la crearia sin avisar, y una errata seria una etiqueta mas.
+  async function updateIssue(num, { title = null, addLabels = [], removeLabels = [], assignee = null } = {}) {
+    const R = ghRepo();
+    if (!R) return sinRepo;
+    for (const l of addLabels) {
+      const e = await ghApi(`repos/${R.org}/${R.repo}/labels/${encodeURIComponent(l)}`);
+      if (!e.ok) return e.status === 404 ? { ...e, msg: `la etiqueta '${l}' no existe en el repo` } : e;
+    }
+    const body = {};
+    if (title) body.title = title;
+    if (assignee) body.assignees = assignee === 'none' ? [] : [assignee];
+    let r = { ok: true, status: 200, body: null };
+    if (Object.keys(body).length) r = await patchIssue(num, body);
+    if (!r.ok) return r;
+    // GitHub ignora en silencio a quien no puede recibir la tarea: se comprueba en la respuesta.
+    if (assignee && assignee !== 'none' && !((r.body && r.body.assignees) || []).some((a) => a.login.toLowerCase() === assignee.toLowerCase())) return { ...r, ok: false, msg: `GitHub no permite asignar la tarea a '${assignee}'` };
+    if (addLabels.length) r = refreshed(await ghApi(`${issuePath(R, num)}/labels`, { method: 'POST', body: { labels: addLabels } }));
+    for (const l of removeLabels) {
+      if (!r.ok) return r;
+      const d = await ghApi(`${issuePath(R, num)}/labels/${encodeURIComponent(l)}`, { method: 'DELETE' });
+      r = d.status === 404 ? { ...d, ok: false, msg: `#${num} no tiene la etiqueta '${l}'` } : refreshed(d);
+    }
+    return r;
+  }
+
+  return { reopenIssue, setPrState, listIssues, updateIssue, leerIssue, leerComentarios, editarCuerpoIssue, pedirRevision, adjuntosDeIssue, asegurarEtiquetaApp, estadoCi, estadoCiCommit };
 };
