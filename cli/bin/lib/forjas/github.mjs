@@ -543,6 +543,7 @@ async function reposDelDestino(s, { org, personal }, { soloFaro = false, fetchIm
   const repos = await listarReposFaro({ token: s.token }, personal ? null : org, { soloFaro, fetchImpl, host: s.host });
   return repos.filter((r) => !personal || (r.owner && r.owner.login === org));
 }
+const toRepo = (r) => ({ ruta: r.full_name, nombre: r.name, topics: r.topics || [], pushed_at: r.pushed_at });
 const alta = {
   async existe(s, ruta, o) {
     const r = await pedir(s, `/repos/${ruta}`, {}, o);
@@ -555,13 +556,25 @@ const alta = {
   // Lo que la forja devuelve a la cuenta, incluidos los repos compartidos sin estar en la organización.
   async accesibles(s, { fetchImpl = fetch } = {}) {
     const out = [];
+    let truncated = true;
     for (let page = 1; page <= 10; page++) {
       const r = await pedir(s, `/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member&page=${page}`, {}, { fetchImpl });
-      if (!r.ok || !Array.isArray(r.body) || !r.body.length) break;
+      if (!r.ok || !Array.isArray(r.body)) { truncated = page > 1; break; }
       out.push(...r.body);
-      if (r.body.length < 100) break;
+      if (r.body.length < 100) { truncated = false; break; }
     }
-    return out.filter((r) => !r.is_template).map((r) => ({ ruta: r.full_name, nombre: r.name, topics: r.topics || [], pushed_at: r.pushed_at }));
+    const repos = out.filter((r) => !r.is_template).map(toRepo);
+    return truncated ? Object.assign(repos, { truncated: true }) : repos;
+  },
+  // Búsqueda en el servidor, para cuando la lista no cabe entera. Se acota a la cuenta y sus
+  // organizaciones: sin ello GitHub busca en todos los repositorios públicos.
+  async searchRepos(s, text, { fetchImpl = fetch } = {}) {
+    const orgs = (await orgsDe(s.token, s.host, { fetchImpl })) || [];
+    const words = String(text).split(/\s+/).filter((w) => w && !w.includes(':')).join(' ');
+    if (!words) return [];
+    const q = [words, 'in:name', 'fork:true', 'user:@me', ...orgs.map((o) => `org:${o}`)].join(' ');
+    const r = await pedir(s, `/search/repositories?q=${encodeURIComponent(q)}&sort=updated&per_page=50`, {}, { fetchImpl });
+    return r.ok && r.body && Array.isArray(r.body.items) ? r.body.items.filter((x) => !x.is_template).map(toRepo) : [];
   },
   async crearRepo(s, { org, personal }, { nombre, descripcion }, o) {
     const r = await pedir(s, personal ? '/user/repos' : `/orgs/${org}/repos`, conCuerpo('POST', { name: nombre, private: true, description: descripcion, auto_init: false }), o);

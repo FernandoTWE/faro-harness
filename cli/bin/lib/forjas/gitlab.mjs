@@ -29,6 +29,21 @@ async function api(host, token, ruta, { method = 'GET', body = null, fetchImpl =
   } catch { return { ok: false, status: 0, body: null, sinToken: false }; }
 }
 
+// Lista completa de un recurso paginado (GitLab da 100 por página como mucho). null si falla la primera
+// página; si falla una posterior o se llega al tope, devuelve lo leído con `truncated: true`.
+const MAX_PAGES = 10;
+async function apiAll(host, token, ruta, { fetchImpl, maxPages = MAX_PAGES } = {}) {
+  const out = [];
+  const sep = ruta.includes('?') ? '&' : '?';
+  for (let page = 1; page <= maxPages; page++) {
+    const r = await api(host, token, `${ruta}${sep}per_page=100&page=${page}`, { fetchImpl });
+    if (!r.ok || !Array.isArray(r.body)) return page === 1 ? null : Object.assign(out, { truncated: true });
+    out.push(...r.body);
+    if (r.body.length < 100) return out;
+  }
+  return Object.assign(out, { truncated: true });
+}
+
 // Login por código (device flow). `ui.mostrar(d)` recibe la respuesta de authorize_device para
 // abrir navegador / copiar el código (lo hace el flujo, no este módulo). Devuelve {token, refresh_token, expira}.
 async function deviceFlow(host, clientId, { fetchImpl = fetch, esperar = (ms) => new Promise((r) => setTimeout(r, ms)), ui = null, ahora = Date.now } = {}) {
@@ -96,8 +111,8 @@ async function rolEn(host, token, path, o = {}) {
 
 const repo = (host, token, path, o) => api(host, token, `projects/${pid(path)}`, o);
 async function ramas(host, token, path, o) {
-  const r = await api(host, token, `projects/${pid(path)}/repository/branches?per_page=100`, o);
-  return r.ok && Array.isArray(r.body) ? r.body.map((b) => b.name) : null;
+  const list = await apiAll(host, token, `projects/${pid(path)}/repository/branches`, o);
+  return list && list.map((b) => b.name);
 }
 const ramaPorDefecto = (host, token, path, rama, o) => api(host, token, `projects/${pid(path)}`, { ...o, method: 'PUT', body: { default_branch: rama } });
 // Protección (Free): NADIE empuja directo (push 0), la fusión es de Maintainer+ (40), un Developer
@@ -110,13 +125,13 @@ async function topics(host, token, path, o) { const r = await repo(host, token, 
 const estamparTopics = (host, token, path, lista, o) => api(host, token, `projects/${pid(path)}`, { ...o, method: 'PUT', body: { topics: [...new Set(lista.filter(Boolean))] } });
 // Proyectos del grupo (incluye subgrupos) con un topic, normalizados a la forma que ya usan los flujos.
 async function repos(host, token, grupo, { topic = 'faro', fetchImpl } = {}) {
-  const r = await api(host, token, `groups/${pid(grupo)}/projects?include_subgroups=true&per_page=100&order_by=last_activity_at${topic ? `&topic=${encodeURIComponent(topic)}` : ''}`, { fetchImpl });
-  return r.ok && Array.isArray(r.body) ? r.body.map((p) => ({ name: p.path, path: p.path_with_namespace, topics: p.topics || [], pushed_at: p.last_activity_at, web_url: p.web_url, permissions: p.permissions || {} })) : [];
+  const list = await apiAll(host, token, `groups/${pid(grupo)}/projects?include_subgroups=true&order_by=last_activity_at${topic ? `&topic=${encodeURIComponent(topic)}` : ''}`, { fetchImpl });
+  return (list || []).map((p) => ({ name: p.path, path: p.path_with_namespace, topics: p.topics || [], pushed_at: p.last_activity_at, web_url: p.web_url, permissions: p.permissions || {} }));
 }
 // Subgrupos del grupo (para ORDENAR los proyectos: clientes, areas...). Solo los que el usuario ve.
 async function subgrupos(host, token, grupo, o = {}) {
-  const r = await api(host, token, `groups/${pid(grupo)}/subgroups?per_page=100&order_by=name&sort=asc`, o);
-  return r.ok && Array.isArray(r.body) ? r.body.map((s) => ({ path: s.full_path, name: s.name, id: s.id })) : [];
+  const list = await apiAll(host, token, `groups/${pid(grupo)}/subgroups?order_by=name&sort=asc`, o);
+  return (list || []).map((s) => ({ path: s.full_path, name: s.name, id: s.id }));
 }
 // Crear proyecto en el grupo (adoptar). El id del namespace se resuelve por ruta.
 async function crearProyecto(host, token, grupo, { name, path, description }, o = {}) {
@@ -141,8 +156,8 @@ async function crearSubgrupo(host, token, padre, nombre, o = {}) {
 // Grupos RAIZ a los que llega la cuenta (cualquier nivel de acceso): es lo que el almacen guarda como
 // 'orgs' de la cuenta (misma consulta que el plugin, lib/credenciales.js). null si no se pudo leer.
 async function gruposDe(host, token, o = {}) {
-  const r = await api(host, token, 'groups?min_access_level=10&top_level_only=true&per_page=100', o);
-  return r.ok && Array.isArray(r.body) ? r.body.map((g) => String(g.full_path || g.path || '').toLowerCase()).filter(Boolean) : null;
+  const list = await apiAll(host, token, 'groups?min_access_level=10&top_level_only=true', o);
+  return list && list.map((g) => String(g.full_path || g.path || '').toLowerCase()).filter(Boolean);
 }
 
 const gitConfig = (k) => { try { return execFileSync('git', ['config', '--global', k], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim(); } catch { return ''; } };
@@ -178,6 +193,7 @@ async function login(perfil, cfg, { tokenPegado = null, ui = {}, fetchImpl = fet
 // Alta de un repo: misma firma que GitHub. s = {host, token}; destino = {org, personal}; ruta = la
 // ruta completa del proyecto. En cuenta personal no hay namespace_id: GitLab usa el del usuario.
 const textoError = (m) => (typeof m === 'string' ? m : JSON.stringify(m));
+const toRepo = (p) => ({ ruta: p.path_with_namespace, nombre: p.path, topics: p.topics || [], pushed_at: p.last_activity_at });
 const alta = {
   async existe(s, ruta, o) {
     const r = await repo(s.host, s.token, ruta, o);
@@ -186,19 +202,19 @@ const alta = {
   },
   async nombres(s, { org, personal }, { fetchImpl } = {}) {
     if (!personal) return (await repos(s.host, s.token, org, { topic: null, fetchImpl })).map((p) => p.name);
-    const r = await api(s.host, s.token, 'projects?owned=true&per_page=100&order_by=last_activity_at', { fetchImpl });
-    return r.ok && Array.isArray(r.body) ? r.body.filter((p) => p.path_with_namespace === `${org}/${p.path}`).map((p) => p.path) : [];
+    const list = await apiAll(s.host, s.token, 'projects?owned=true&order_by=last_activity_at', { fetchImpl });
+    return (list || []).filter((p) => p.path_with_namespace === `${org}/${p.path}`).map((p) => p.path);
   },
   // Lo que la forja devuelve a la cuenta, incluidos los proyectos compartidos sin estar en el grupo.
   async accesibles(s, { fetchImpl } = {}) {
-    const out = [];
-    for (let page = 1; page <= 10; page++) {
-      const r = await api(s.host, s.token, `projects?membership=true&per_page=100&order_by=last_activity_at&page=${page}`, { fetchImpl });
-      if (!r.ok || !Array.isArray(r.body)) break;
-      out.push(...r.body.map((p) => ({ ruta: p.path_with_namespace, nombre: p.path, topics: p.topics || [], pushed_at: p.last_activity_at })));
-      if (r.body.length < 100) break;
-    }
-    return out;
+    const list = (await apiAll(s.host, s.token, 'projects?membership=true&order_by=last_activity_at', { fetchImpl })) || [];
+    const repos = list.map(toRepo);
+    return list.truncated ? Object.assign(repos, { truncated: true }) : repos;
+  },
+  // Búsqueda en el servidor, para cuando la lista no cabe entera. Alcanza también la ruta del grupo.
+  async searchRepos(s, text, { fetchImpl } = {}) {
+    const r = await api(s.host, s.token, `projects?membership=true&search_namespaces=true&per_page=50&order_by=last_activity_at&search=${encodeURIComponent(text)}`, { fetchImpl });
+    return r.ok && Array.isArray(r.body) ? r.body.map(toRepo) : [];
   },
   async crearRepo(s, { org, personal }, { nombre, descripcion }, o = {}) {
     let r;
@@ -229,4 +245,4 @@ const FORJA_GITLAB = {
   id: 'gitlab', alta, api, pid, login, usuario, scopesToken, miembroDe, rolEn, repo, ramas, ramaPorDefecto, proteger, topics, estamparTopics,
   repos, crearProyecto, renovar, anadirMiembro, subgrupos, crearSubgrupo, gruposDe, usuarioHttp: 'oauth2',
 };
-export { FORJA_GITLAB, gruposDe, clientIdGitlab, api, pid, deviceFlow, renovar, subgrupos, crearSubgrupo, anadirMiembro, usuario, scopesToken, miembroDe, rolEn, repo, ramas, ramaPorDefecto, proteger, topics, estamparTopics, repos, crearProyecto, login };
+export { FORJA_GITLAB, gruposDe, clientIdGitlab, api, apiAll, pid, deviceFlow, renovar, subgrupos, crearSubgrupo, anadirMiembro, usuario, scopesToken, miembroDe, rolEn, repo, ramas, ramaPorDefecto, proteger, topics, estamparTopics, repos, crearProyecto, login };

@@ -69,6 +69,32 @@ async function secreto(q, validate) {
 }
 async function confirma(q, def = 's') { if (YES) return true; return !!_noCancel(await p.confirm({ message: q, initialValue: /^s/i.test(def) })); }
 
+// ---------- menús con búsqueda ----------
+// A partir de este número de opciones el menú se filtra escribiendo: recorrer una lista larga con las
+// flechas no es viable en cuentas con muchos repos, organizaciones o grupos.
+const SEARCH_THRESHOLD = 10;
+const foldText = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+// ¿La opción casa con lo escrito? Cada palabra debe aparecer en el valor, la etiqueta, la explicación o
+// las palabras clave, en cualquier orden y sin mirar mayúsculas ni tildes. Las acciones (`__algo`) se
+// ven siempre: si nada casa, tiene que quedar una salida.
+function matchesSearch(search, { value, label, hint, keywords } = {}) {
+  if (String(value).startsWith('__')) return true;
+  const text = foldText([value, label, hint, keywords].filter(Boolean).join(' '));
+  return foldText(search).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
+}
+
+const toOptions = (opciones) => Object.keys(opciones).map((k) => ({
+  value: k, label: opciones[k].etiqueta || k, hint: opciones[k].explica || undefined,
+  ...(opciones[k].busca ? { keywords: opciones[k].busca } : {}),
+}));
+
+// Menú único del asistente: lista normal si es corta, filtrable si es larga. `prompts` se inyecta en pruebas.
+function promptOption(message, options, prompts = p) {
+  if (options.length <= SEARCH_THRESHOLD) return prompts.select({ message, options });
+  return prompts.autocomplete({ message, options, maxItems: 12, placeholder: 'Escribe para filtrar…', filter: matchesSearch });
+}
+
 async function elige(titulo, opciones, preseleccion) {
   const keys = Object.keys(opciones);
   if (preseleccion) {
@@ -76,8 +102,7 @@ async function elige(titulo, opciones, preseleccion) {
     fail(`Valor '${preseleccion}' no válido. Opciones: ${keys.join(', ')}.`); process.exit(1);
   }
   if (keys.length === 1) return keys[0];                    // auto-salta si solo hay una opción
-  const options = keys.map((k) => ({ value: k, label: opciones[k].etiqueta || k, hint: opciones[k].explica || undefined }));
-  return _noCancel(await p.select({ message: titulo, options }));
+  return _noCancel(await promptOption(titulo, toOptions(opciones)));
 }
 
 // ---------- navegación ATRÁS (wizard multi-paso) ----------
@@ -87,10 +112,9 @@ const BACK = Symbol('faro:atras');
 // Menú tipo `elige` con soporte de "← Atrás". Con { atras:true } añade la entrada y, si se elige (o
 // se pulsa Esc), devuelve BACK. En el PRIMER paso (atras:false) Esc cancela como siempre (Ctrl-C también).
 async function eligePaso(titulo, opciones, { atras = false } = {}) {
-  const keys = Object.keys(opciones);
-  const options = keys.map((k) => ({ value: k, label: opciones[k].etiqueta || k, hint: opciones[k].explica || undefined }));
+  const options = toOptions(opciones);
   if (atras) options.push({ value: '__atras', label: '← Atrás', hint: 'volver al paso anterior' });
-  const v = await p.select({ message: titulo, options });
+  const v = await promptOption(titulo, options);
   if (p.isCancel(v)) return atras ? BACK : _noCancel(v);     // Esc: atrás si se puede; si no, cancela.
   return v === '__atras' ? BACK : v;
 }
@@ -163,6 +187,6 @@ export {
   args, DRY, argVal, argFlag, NO_OPEN, YES,
   runState, cancelar,
   C, say, ok, warn, fail, caja, ui, paso, spinner, _noCancel, preguntaLinea, pregunta, secreto, confirma, elige,
-  BACK, eligePaso, pasoElige, correrPasos,
+  SEARCH_THRESHOLD, matchesSearch, promptOption, BACK, eligePaso, pasoElige, correrPasos,
   loadConfig, saveConfig, gh, fijarApi, run, CONFIG_PATH,
 };

@@ -213,8 +213,8 @@ function api(rutas, status = 200) {
 }
 const deGithub = { forja: 'github', host: 'github.com', token: 't', login: 'ana', id: 7 };
 const deGitlab = { forja: 'gitlab', host: 'gitlab.com', token: 'g', login: 'bea', id: 3 };
-const ORGS = '/user/orgs?per_page=100';
-const GRUPOS = '/groups?min_access_level=30&per_page=100';
+const ORGS = '/user/orgs?per_page=100&page=1';
+const GRUPOS = '/groups?min_access_level=30&per_page=100&page=1';
 
 test('destino: --org manda y no se consulta nada', async () => {
   const { fetchImpl, llamadas } = api({});
