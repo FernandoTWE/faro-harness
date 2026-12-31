@@ -202,6 +202,7 @@
           "plugins/faro/hooks/lib/sincronizar.js",
           "plugins/faro/hooks/lib/atomico.js",
           "plugins/faro/hooks/lib/paths.js",
+          "plugins/faro/hooks/lib/repo-root.js",
           "plugins/faro/hooks/lib/subir.js",
           "plugins/faro/hooks/lib/config-repo.js",
           "plugins/faro/hooks/lib/migrar-layout.js",

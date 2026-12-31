@@ -57,7 +57,7 @@ if (process.argv[2] === 'pre-bash' && process.env.FARO_SIN_SALIDA_TEMPRANA !== '
 if (!process.env.FARO_PROC) process.env.FARO_PROC = `h${process.pid}-${Date.now().toString(36)}`;
 // Funciones puras, sin contexto (no acceden a ROOT/fs por si mismas): se cargan directo, sin la
 // factory (ctx) => {...} que usan los demas modulos de lib/.
-const { isRepoRoot } = require(path.join(__dirname, 'lib', 'paths.js'));
+const { isRepoRoot } = require(path.join(__dirname, 'lib', 'repo-root.js'));
 const { tareasLegacySinMigrar } = require(path.join(__dirname, 'lib', 'tareas-legacy.js'));
 
 // ROOT = la raiz del REPO, no el directorio donde se teclea. CLAUDE_PROJECT_DIR manda cuando esta

@@ -15,7 +15,8 @@ const { spawnSync } = require('child_process');
 const { extraer, lenguajeDe } = require('./extraer.js');
 const { crearResolver } = require('./resolver.js');
 const { depurar, excluidoPorRuta } = require('../generados.js');
-const { detectarLayout, isRepoRoot } = require('../paths.js');
+const { detectarLayout } = require('../paths.js');
+const { isRepoRoot } = require('../repo-root.js');
 
 const VERSION = 1;
 const TOPE_FICHERO = 1.5 * 1024 * 1024;

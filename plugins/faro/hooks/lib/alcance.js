@@ -109,7 +109,7 @@ function rutaReal(p) {
 
 const esRepoDesnudo = (d) => { try { return fs.existsSync(path.join(d, 'HEAD')) && fs.existsSync(path.join(d, 'objects')) && fs.existsSync(path.join(d, 'refs')); } catch { return false; } };
 
-const { isRepoRoot } = require('./paths.js');
+const { isRepoRoot } = require('./repo-root.js');
 
 /** Raiz del repo git que contiene la ruta (sube hasta `.git`, fichero o carpeta, o un repo desnudo). Tolera rutas que aun no existen. null si no hay. */
 function repoDeRuta(ruta, base) {
