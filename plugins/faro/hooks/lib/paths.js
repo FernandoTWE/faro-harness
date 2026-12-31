@@ -169,7 +169,14 @@ function paths(ROOT) {
   return { AREAS, GESTION_DIRS, dir, abs, ruta, logica, specBase, ESTADO, CONFIG, layout, legado, BASE, root };
 }
 
+/** ¿`dir` es la raiz de un arbol git? `.git` fichero (worktree, submodulo) o carpeta con HEAD: sin HEAD git no la reconoce. */
+function isRepoRoot(dir) {
+  const p = path.join(dir, '.git');
+  try { return fs.statSync(p).isFile() || fs.existsSync(path.join(p, 'HEAD')); } catch { return false; }
+}
+
 module.exports = paths;
+module.exports.isRepoRoot = isRepoRoot;
 module.exports.BASE = BASE;
 module.exports.MIGRACION = MIGRACION;
 module.exports.EN = EN;

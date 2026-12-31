@@ -210,6 +210,7 @@ test('guardar: tmp unico, sin restos y sin tocar un .tmp ajeno', () => {
 test('fuera de un repo el indice no se escribe en .git, que crearia un repo falso', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'faro-no-repo-'));
   try {
+    fs.writeFileSync(path.join(d, '.faro.json'), '{}'); // como la carpeta personal: credenciales, sin repo
     assert.ok(!I.rutaIndice(d).startsWith(d), I.rutaIndice(d));
     fs.mkdirSync(path.join(d, '.git'));
     assert.ok(!I.rutaIndice(d).startsWith(d), 'una carpeta .git sin HEAD tampoco es un repo');

@@ -15,7 +15,7 @@ const { spawnSync } = require('child_process');
 const { extraer, lenguajeDe } = require('./extraer.js');
 const { crearResolver } = require('./resolver.js');
 const { depurar, excluidoPorRuta } = require('../generados.js');
-const { detectarLayout } = require('../paths.js');
+const { detectarLayout, isRepoRoot } = require('../paths.js');
 
 const VERSION = 1;
 const TOPE_FICHERO = 1.5 * 1024 * 1024;
@@ -30,7 +30,7 @@ const posix = (p) => p.split(path.sep).join('/');
 function rutaIndice(root) {
   if (detectarLayout(root) !== 'legado') return path.join(root, 'faro', '.cache', 'grafo.json');
   // Fuera de un repo NO se escribe en .git: crearlo convertiria la carpeta (p. ej. la personal) en un repo falso.
-  if (!hasRepo(root)) return path.join(privateCache(), sha1(path.resolve(root)).slice(0, 16), 'faro-grafo.json');
+  if (!isRepoRoot(root)) return path.join(privateCache(), sha1(path.resolve(root)).slice(0, 16), 'faro-grafo.json');
   return path.join(gitDir(root), 'faro-grafo.json');
 }
 // Cache del usuario, nunca el temporal del sistema: en Linux lo comparten todos y la ruta es predecible.
@@ -38,11 +38,6 @@ function privateCache() {
   const dir = path.join(process.env.CLAUDE_PLUGIN_DATA || path.join(os.homedir(), '.cache', 'faro'), 'graph');
   try { fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); } catch { /* sin permiso: quien escriba lo vera */ }
   return dir;
-}
-/** ¿`root` tiene un .git de verdad? Fichero (worktree o submodulo) o carpeta con HEAD. */
-function hasRepo(root) {
-  const p = path.join(root, '.git');
-  try { return fs.statSync(p).isFile() || fs.existsSync(path.join(p, 'HEAD')); } catch { return false; }
 }
 
 // .git es un directorio, o (worktree/submodulo) un fichero 'gitdir: <ruta>', absoluta o relativa a root.

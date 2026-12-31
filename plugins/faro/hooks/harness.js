@@ -57,6 +57,7 @@ if (process.argv[2] === 'pre-bash' && process.env.FARO_SIN_SALIDA_TEMPRANA !== '
 if (!process.env.FARO_PROC) process.env.FARO_PROC = `h${process.pid}-${Date.now().toString(36)}`;
 // Funciones puras, sin contexto (no acceden a ROOT/fs por si mismas): se cargan directo, sin la
 // factory (ctx) => {...} que usan los demas modulos de lib/.
+const { isRepoRoot } = require(path.join(__dirname, 'lib', 'paths.js'));
 const { tareasLegacySinMigrar } = require(path.join(__dirname, 'lib', 'tareas-legacy.js'));
 
 // ROOT = la raiz del REPO, no el directorio donde se teclea. CLAUDE_PROJECT_DIR manda cuando esta
@@ -69,7 +70,7 @@ const { tareasLegacySinMigrar } = require(path.join(__dirname, 'lib', 'tareas-le
 function raizRepo(desde) {
   let d = desde;
   for (let i = 0; i < 40; i++) {              // tope: rutas patologicas o enlaces circulares
-    try { if (fs.existsSync(path.join(d, '.git'))) return d; } catch {}
+    if (isRepoRoot(d)) return d;
     const padre = path.dirname(d);
     if (padre === d) break;                    // llegamos a la raiz del sistema de ficheros
     d = padre;
@@ -103,10 +104,10 @@ function raizDeFicheroEditado(rootPorDefecto) {
   // por un enlace. El realpath JS no expande los nombres 8.3; el nativo si.
   const real = (p) => { try { return (fs.realpathSync.native || fs.realpathSync)(p); } catch { return path.resolve(p); } };
   const mismo = (a, b) => real(a).replace(/\\/g, '/').toLowerCase() === real(b).replace(/\\/g, '/').toLowerCase();
-  if (!fs.existsSync(path.join(arbol, '.git')) || mismo(arbol, rootPorDefecto)) return null;
+  if (!isRepoRoot(arbol) || mismo(arbol, rootPorDefecto)) return null;
   // La raiz por defecto debe ser ella misma la raiz de un arbol git: si es una carpeta suelta que
   // solo cae DENTRO de otro repo, git la resolveria al repo de arriba y se adoptaria uno ajeno.
-  if (!fs.existsSync(path.join(rootPorDefecto, '.git'))) return null;
+  if (!isRepoRoot(rootPorDefecto)) return null;
   const g = (cwd, ...a) => {
     try { return execFileSync('git', ['-C', cwd, ...a], { windowsHide: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 }).trim(); } catch { return null; }
   };
