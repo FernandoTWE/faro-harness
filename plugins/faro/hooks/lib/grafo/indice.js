@@ -30,8 +30,14 @@ const posix = (p) => p.split(path.sep).join('/');
 function rutaIndice(root) {
   if (detectarLayout(root) !== 'legado') return path.join(root, 'faro', '.cache', 'grafo.json');
   // Fuera de un repo NO se escribe en .git: crearlo convertiria la carpeta (p. ej. la personal) en un repo falso.
-  if (!hasRepo(root)) return path.join(os.tmpdir(), 'faro-grafo', sha1(path.resolve(root)).slice(0, 16), 'faro-grafo.json');
+  if (!hasRepo(root)) return path.join(privateCache(), sha1(path.resolve(root)).slice(0, 16), 'faro-grafo.json');
   return path.join(gitDir(root), 'faro-grafo.json');
+}
+// Cache del usuario, nunca el temporal del sistema: en Linux lo comparten todos y la ruta es predecible.
+function privateCache() {
+  const dir = path.join(process.env.CLAUDE_PLUGIN_DATA || path.join(os.homedir(), '.cache', 'faro'), 'graph');
+  try { fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); } catch { /* sin permiso: quien escriba lo vera */ }
+  return dir;
 }
 /** ¿`root` tiene un .git de verdad? Fichero (worktree o submodulo) o carpeta con HEAD. */
 function hasRepo(root) {
