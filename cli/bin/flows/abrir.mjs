@@ -1,17 +1,40 @@
 // flows/abrir.mjs — flujo ABRIR: clona un repo EXISTENTE (GitHub o GitLab) al que tu cuenta tiene acceso.
 
 import path from 'node:path';
-import { paso, argVal, warn, saveConfig, DRY, ok, C, elige, pregunta, spinner, caja, say, confirma } from '../lib/core.mjs';
+import { paso, argVal, warn, saveConfig, DRY, ok, C, SEARCH_THRESHOLD, elige, pregunta, spinner, caja, say, confirma } from '../lib/core.mjs';
 import { cablearCredentialHelper } from '../lib/github.mjs';
 import { elegirDestino, finalizarLocal } from '../lib/repo.mjs';
 import { tipoDeTopics, rel, coincideRepo } from '../lib/model.mjs';
 
 const esFaro = (r) => (r.topics || []).includes('faro');
 const explicaDe = (r) => [tipoDeTopics(r.topics || []), rel(r.pushed_at)].filter(Boolean).join(' · ');
+// Nombres antiguos (topic antes-<slug>): quien busca por el nombre viejo también lo encuentra.
+const formerNames = (r) => (r.topics || []).filter((t) => t.startsWith('antes-')).map((t) => t.slice('antes-'.length)).join(' ');
+const repoOption = (r) => ({ etiqueta: r.ruta, explica: explicaDe(r), busca: formerNames(r) });
 
-// Selector común de las dos forjas: primero los repos FARO, con «Ver todos» si hay más, y búsqueda
+// Lista larga: un único menú que se filtra al escribir, con TODOS los repos (los FARO primero). Si la
+// forja tenía más de los que se han traído, se ofrece buscar en el servidor en vez de darlos por inexistentes.
+async function pickFromLongList(repos, titulo, { elige: e, pregunta: q, searchRepos }) {
+  const ordered = [...repos.filter(esFaro), ...repos.filter((r) => !esFaro(r))];
+  const ops = Object.fromEntries(ordered.map((r) => [r.ruta, repoOption(r)]));
+  if (repos.truncated && searchRepos) ops.__server = { etiqueta: '🔎 No está en la lista: buscar en el servidor…', explica: `Se han cargado los ${repos.length} más recientes.` };
+  for (;;) {
+    const sel = await e(`${titulo} (${repos.length}; escribe para filtrar)`, ops);
+    if (sel !== '__server') return sel;
+    const text = String(await q('Escribe parte del nombre') || '').trim();
+    const hits = text ? await searchRepos(text) : [];
+    if (!hits.length) { warn('Sin resultados, prueba otra vez.'); continue; }
+    const found = Object.fromEntries(hits.map((r) => [r.ruta, repoOption(r)]));
+    found.__back = { etiqueta: '← Volver a la lista' };
+    const hit = await e('Resultados', found);
+    if (hit !== '__back') return hit;
+  }
+}
+
+// Selector común de las dos forjas. Con pocos repos: primero los repos FARO, con «Ver todos» si hay más, y búsqueda
 // siempre sobre la lista entera. repos = [{ ruta, nombre, topics, pushed_at }]. Devuelve la ruta.
-async function elegirDeLista(repos, titulo, { elige: e = elige, pregunta: q = pregunta } = {}) {
+async function elegirDeLista(repos, titulo, { elige: e = elige, pregunta: q = pregunta, searchRepos = null } = {}) {
+  if (repos.length > SEARCH_THRESHOLD) return pickFromLongList(repos, titulo, { elige: e, pregunta: q, searchRepos });
   const faro = repos.filter(esFaro);
   let verTodos = false;
   for (;;) {
@@ -36,13 +59,15 @@ async function elegirDeLista(repos, titulo, { elige: e = elige, pregunta: q = pr
 // tiene repos y quiere crear uno, o null.
 async function elegirRepoCuenta(ctx, titulo, { elige: e = elige, pregunta: q = pregunta, confirma: c = confirma } = {}) {
   const spin = spinner('Cargando tus proyectos');
-  const repos = await ctx.forja.alta.accesibles({ host: ctx.perfil.host, token: ctx.auth.token });
+  const session = { host: ctx.perfil.host, token: ctx.auth.token };
+  const repos = await ctx.forja.alta.accesibles(session);
   spin();
   if (!repos.length) {
     caja(['Tu cuenta aún no tiene repositorios.', `${C.d}Crea uno nuevo y te guío paso a paso.${C.x}`], { titulo: 'Sin proyectos (de momento)' });
     return (await c('¿Crear uno nuevo ahora?', 's')) ? '__crear' : null;
   }
-  return elegirDeLista(repos, titulo, { elige: e, pregunta: q });
+  const { searchRepos } = ctx.forja.alta;
+  return elegirDeLista(repos, titulo, { elige: e, pregunta: q, searchRepos: searchRepos ? (text) => searchRepos(session, text) : null });
 }
 
 // ---------- flujo ABRIR (repo existente) ----------

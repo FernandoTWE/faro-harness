@@ -182,8 +182,7 @@ module.exports = function (g) {
 
   const sinLeer = (r, num) => console.log(r.sinToken ? SIN_TOKEN() : `No pude leer la tarea #${num} (HTTP ${r.status}).`);
 
-  async function cmdCerrarTarea() {
-    const num = process.argv[3];
+  async function cmdCerrarTarea(num = process.argv[3]) {
     if (!num) { console.log('Uso: node .claude/hooks/harness.js cerrar-tarea <numero-issue>'); process.exit(1); }
     const actual = await leerIssue(num);
     if (!actual.ok) { sinLeer(actual, num); return; }
@@ -268,5 +267,66 @@ module.exports = function (g) {
     console.log(`✅ #${num} ampliado con ${subs.length} subtarea(s) — ${r.body.html_url}`);
   }
 
-  return { leerIssue, etiquetasIssue, etiquetarPr, completarPr, leerComentarios, adjuntosDeIssue, issueEstado, existeIssue, comentarIssue, comentarPeticion, cerrarIssue, editarCuerpoIssue, hechosTareas, prsDeRama, prAbiertoDe, pedirRevision, publicarRelease, asegurarEtiquetaApp, cmdCerrarTarea, cmdMoverTarea, cmdAmpliarTarea };
+  const refreshed = (r) => { if (r.ok) invalidarResumen(); return r; };
+  const putIssue = async (num, body) => refreshed(await api(issuePath(num), { method: 'PUT', body }));
+
+  // Reabrir una descartada le quita la marca: si no, al cerrarla de nuevo contaria como no hecha.
+  async function reopenIssue(num) {
+    const current = await api(issuePath(num));
+    if (!current.ok) return current;
+    const discarded = ((current.body && current.body.labels) || []).filter((l) => esDescartado([String(l)]));
+    return putIssue(num, { state_event: 'reopen', ...(discarded.length ? { remove_labels: discarded.join(',') } : {}) });
+  }
+
+  async function setPrState(num, state) {
+    return refreshed(await api(mrPath(`/${num}`), { method: 'PUT', body: { state_event: state === 'open' ? 'reopen' : 'close' } }));
+  }
+
+  // Nombre real en el proyecto: 'faro:bug' es como FARO llama a 'tipo::bug', y GitLab distingue mayusculas.
+  async function realLabel(name) {
+    const existing = typeof g.labelsDelProyecto === 'function' ? await g.labelsDelProyecto() : null;
+    if (!existing) return name;
+    const wanted = String(name).toLowerCase();
+    return existing.get(wanted) || existing.get(wanted.replace(/^faro:/, 'tipo::')) || null;
+  }
+
+  async function listIssues({ state = 'open', labels = [], assignee = null, search = null, limit = 50 } = {}) {
+    const names = [];
+    for (const l of labels) names.push((await realLabel(l)) || l);
+    const query = [`state=${{ open: 'opened', closed: 'closed' }[state] || 'all'}`, names.length ? `labels=${encodeURIComponent(names.join(','))}` : '',
+      assignee ? `assignee_username=${encodeURIComponent(assignee)}` : '', search ? `search=${encodeURIComponent(search)}` : ''].filter(Boolean).join('&');
+    const items = [];
+    for (let page = 1; page <= 10; page++) {
+      const r = await api(`projects/${pid()}/issues?${query}&per_page=100&page=${page}`);
+      if (!r.ok || !Array.isArray(r.body)) return { ...r, ok: false };
+      items.push(...r.body.map(issueComun));
+      if (items.length > limit) return { ok: true, items: items.slice(0, limit), more: true };
+      if (r.body.length < 100) return { ok: true, items, more: false };
+    }
+    return { ok: true, items, more: true };
+  }
+
+  // Una etiqueta que no existe se rechaza: GitLab la crearia sin avisar.
+  async function updateIssue(num, { title = null, addLabels = [], removeLabels = [], assignee = null } = {}) {
+    const body = {};
+    if (title) body.title = title;
+    for (const [field, list] of [['add_labels', addLabels], ['remove_labels', removeLabels]]) {
+      const names = [];
+      for (const l of list) {
+        const name = await realLabel(l);
+        if (!name) return { ok: false, status: 404, body: null, msg: `la etiqueta '${l}' no existe en el proyecto` };
+        names.push(name);
+      }
+      if (names.length) body[field] = names.join(',');
+    }
+    if (assignee === 'none') body.assignee_ids = [];
+    else if (assignee) {
+      const person = (await collaborators()).find((c) => c.login.toLowerCase() === assignee.toLowerCase());
+      if (!person) return { ok: false, status: 404, body: null, msg: `'${assignee}' no es miembro del proyecto` };
+      body.assignee_ids = [person.id];
+    }
+    return putIssue(num, body);
+  }
+
+  return { reopenIssue, setPrState, listIssues, updateIssue, leerIssue, etiquetasIssue, etiquetarPr, completarPr, leerComentarios, adjuntosDeIssue, issueEstado, existeIssue, comentarIssue, comentarPeticion, cerrarIssue, editarCuerpoIssue, hechosTareas, prsDeRama, prAbiertoDe, pedirRevision, publicarRelease, asegurarEtiquetaApp, cmdCerrarTarea, cmdMoverTarea, cmdAmpliarTarea };
 };

@@ -3,6 +3,20 @@
 Una entrada por versión publicada, la más reciente arriba. Criterio SemVer: **major** rompe un flujo o el
 contrato de un comando · **minor** añade comportamiento · **patch** corrige sin cambiar el comportamiento.
 
+## 3.4.0 — 2026-12-31
+
+### Añadido
+
+- **Buscar escribiendo en los menús largos.** Con más de 10 opciones (repos, organizaciones, grupos) el menú se filtra
+  mientras escribes: por partes del nombre o de la ruta, en cualquier orden y sin tildes. También encuentra un repo por su
+  nombre antiguo.
+- **Buscar en el servidor** cuando la cuenta tiene más de 1.000 repos y el que buscas no está entre los cargados.
+
+### Corregido
+
+- **Listas cortadas a 100**: organizaciones, grupos, subgrupos, proyectos y ramas se leen ahora página a página. En `--check`,
+  un repo con más de 100 ramas podía dar `main` o `develop` por ausentes.
+
 ## 3.3.1 — 2026-12-30
 
 ### Corregido

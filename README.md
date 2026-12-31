@@ -277,6 +277,26 @@ La idea es una: **no repetir trabajo cuyo resultado ya se conoce y, ante la duda
 
 Son medidas de este repo; en el tuyo variarán.
 
+## Cómo valida
+
+Quien escribe el código, sea persona o agente, no decide si está bien. Lo decide una comprobación aparte, y FARO
+separa siempre tres cosas: lo **comprobado**, lo **supuesto** y lo que queda **sin comprobar**.
+
+| Pregunta | Quién responde |
+|---|---|
+| ¿Está bien definida la API? | `harness.js contract`: operaciones, errores, tipos y nombres del OpenAPI |
+| ¿El código hace lo que dice el contrato? | `harness.js contract`: rutas que faltan o sobran |
+| ¿Cuadra con la base de datos? | `harness.js contract`: tipos y campos obligatorios frente a migraciones, Prisma, Drizzle, SQLAlchemy o Django |
+| ¿Rompe a quien ya la usa? | `harness.js contract`: compara con la rama principal |
+| ¿Los nombres siguen el estándar? | `harness.js naming`: inglés en código y base de datos, y convenciones del esquema |
+| ¿Se han aflojado los tests? | `harness.js tdd-revisar`: aserciones quitadas, tests saltados, mocks de lo probado |
+
+Los avisos de nombres y contrato en `validate` no bloquean y solo hablan de lo que añade tu rama. Es análisis
+estático: que las respuestas reales cumplan el contrato solo lo demuestra un test contra la API en marcha.
+
+El enfoque se inspira en [rattle](https://github.com/anthropics/rattle), de Anthropic: especificaciones pequeñas y
+un comprobador independiente. FARO toma la idea, no su código, y no hace demostraciones formales.
+
 ## El grafo de código y los aprendizajes
 
 FARO construye un índice de tu repo: qué fichero importa a cuál, qué exporta cada uno, qué tablas SQL usa y qué tests
@@ -437,6 +457,9 @@ Se ejecutan con `node "<ruta del harness que indica la sesión>" <comando>`.
 | `pr crear` · `pr estado` · `pr listo` | Abre, sigue y marca lista la petición, igual en GitHub que en GitLab |
 | `ci` · `ci fallos` | Genera el pipeline · clasifica un fallo y corre en local lo afectado |
 | `conflictos` | Ficheros que más chocan entre ramas y cómo evitarlo |
+| `issue list\|reopen\|close\|edit` · `pr close\|reopen\|comment` | Gestiona tareas y peticiones, igual en GitHub que en GitLab |
+| `naming [--all]` | Nombres en español en código y base de datos, y faltas a los estándares del esquema |
+| `contract` | Contrasta el OpenAPI con el código, la base de datos y la versión de la rama principal |
 | `forja ajustes [--aplicar]` | Compara los ajustes del repo con los recomendados |
 | `forge` · `auth` | Qué forja hay detrás del remoto · conecta con ella |
 | `codigo` · `atomico` · `calidad` | Ciclos y código muerto · tamaño · complejidad y duplicación |
@@ -495,6 +518,7 @@ Todo es opcional. La configuración del repo vive en `faro/config.json` y viaja 
     "constancia_validacion": true
   },
   "recursos": { "max_pesados": 1 },
+  "naming": { "allow": ["factura"], "exclude": ["legacy/"] },
   "grafo": { "fondo": true, "empuje": true, "aprendizajes": true }
 }
 ```

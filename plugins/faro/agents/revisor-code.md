@@ -36,6 +36,10 @@ Proceso obligatorio:
    - **Función tocada con CRAP ≥ 10** (sin cobertura se mide CC, que es cota inferior de CRAP) → **mayor**: propón trocearla en funciones con un solo motivo para cambiar, o cubrirla con tests; no un comentario que la explique.
    - **Duplicado estructural ≥ 0,8 con código tocado** → **mayor**: la misma decisión vive en dos sitios; propón dejarla en uno.
    - Si el incumplimiento está en código que la rama solo roza y ya venía mal, repórtalo como deuda (**menor**) con la cifra, sin exigir arreglarlo en este PR.
+6b2. **Nombres y contrato, con herramienta**: ejecuta `node "${CLAUDE_PLUGIN_ROOT}/hooks/harness.js" naming` y, si hay API, `node "${CLAUDE_PLUGIN_ROOT}/hooks/harness.js" contract`.
+   - Tabla, columna o campo de API **nuevo** en español → **mayor**: después de publicarse, cambiarlo cuesta una migración o una versión. En código interno → **menor**. Lo heredado no se exige en este PR.
+   - Cambio incompatible con la rama principal sin versión nueva → **bloqueante**. Tipo o nulabilidad que no cuadra con la base de datos, o ruta del contrato sin implementar → **mayor**.
+   - Lo que el comando lista como «Supuesto» o «Sin comprobar» **no es un visto bueno**: confírmalo leyendo o trasládalo a tu veredicto.
 6d. **Tests contra generados**: un test que lee un fichero generado (informe, inventario, `*.gen.*`, cabecera «generado por…») y lo compara ENTERO con lo que produce un script (`strictEqual`/`toEqual`/snapshot del fichero) es **NO APTO**: falla en todos los MR abiertos cada vez que otro entra en main y los hace chocar. Pide que el test valide invariantes (cada puerto con su adaptador en cada runtime, nada sin cablear) y que el generado salga de git y se regenere en el CI (`harness.js ci` crea el job «generados»). `harness.js validate` ya lo señala como `[generados]`; un inventario central que toca cada rama sale como `[conflictos]` → **mayor**: propón repartirlo por contexto.
 7. **Tests debilitados — tampoco a ojo**: ejecuta `node "${CLAUDE_PLUGIN_ROOT}/hooks/harness.js" tdd-revisar origin/main` (la base es la rama principal; incluye lo sin commitear). Aplica reglas deterministas al diff de los ficheros de test:
    - **Aserciones eliminadas**: el diff quita más `expect`/`assert`/`should` de los que añade.
@@ -55,6 +59,8 @@ Problemas (por severidad):
 - [bloqueante|mayor|menor] <problema concreto y dónde>
 Evidencia de negocio (por criterio de aceptación):
 - <criterio> → <notebook/test/script que lo demuestra, o "SIN evidencia" si no existe>
+Supuesto o sin comprobar (obligatorio; «nada» solo si es cierto):
+- <qué se da por bueno sin una ejecución que lo demuestre>
 ARCHITECTURE.md desactualizado (si aplica):
 - <qué cambió en el código que el manifiesto no refleja>
 Dependencias/credenciales nuevas sin cerrar (si aplica):

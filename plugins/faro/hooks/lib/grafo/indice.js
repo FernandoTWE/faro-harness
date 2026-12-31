@@ -8,6 +8,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
@@ -15,6 +16,7 @@ const { extraer, lenguajeDe } = require('./extraer.js');
 const { crearResolver } = require('./resolver.js');
 const { depurar, excluidoPorRuta } = require('../generados.js');
 const { detectarLayout } = require('../paths.js');
+const { isRepoRoot } = require('../repo-root.js');
 
 const VERSION = 1;
 const TOPE_FICHERO = 1.5 * 1024 * 1024;
@@ -28,7 +30,15 @@ const posix = (p) => p.split(path.sep).join('/');
 /** Ruta absoluta del indice: faro/.cache/grafo.json (layout faro) o .git/faro-grafo.json (legado). */
 function rutaIndice(root) {
   if (detectarLayout(root) !== 'legado') return path.join(root, 'faro', '.cache', 'grafo.json');
+  // Fuera de un repo NO se escribe en .git: crearlo convertiria la carpeta (p. ej. la personal) en un repo falso.
+  if (!isRepoRoot(root)) return path.join(privateCache(), sha1(path.resolve(root)).slice(0, 16), 'faro-grafo.json');
   return path.join(gitDir(root), 'faro-grafo.json');
+}
+// Cache del usuario, nunca el temporal del sistema: en Linux lo comparten todos y la ruta es predecible.
+function privateCache() {
+  const dir = path.join(process.env.CLAUDE_PLUGIN_DATA || path.join(os.homedir(), '.cache', 'faro'), 'graph');
+  try { fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); } catch { /* sin permiso: quien escriba lo vera */ }
+  return dir;
 }
 
 // .git es un directorio, o (worktree/submodulo) un fichero 'gitdir: <ruta>', absoluta o relativa a root.

@@ -45,6 +45,10 @@ Estructura a crear en `faro/changes/<slug>/`:
    **La prueba del algodón:** si no sabrías escribir el test que lo demuestra, probablemente no es un
    requisito — es una tarea. Cada requisito de una spec viva debe declarar su evidencia
    (`Evidencia: test/<fichero>`); audítalo con `harness.js specs evidencia`.
+
+   **Si el cambio toca una API o la base de datos**, la spec fija antes el contrato: campos con tipo y
+   obligatoriedad, errores, y qué pasa con quien ya lo usa. Nombres en inglés. Se edita primero el OpenAPI
+   o la migración y después el código; `harness.js contract` comprueba que los tres dicen lo mismo.
    ```markdown
    ## Requisitos AÑADIDOS        (o MODIFICADOS / ELIMINADOS / RENOMBRADOS)
 

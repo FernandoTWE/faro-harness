@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { PERFILES, perfilesConocidos } from './perfil.mjs';
 import { esGithub, esGitlab, hostConfiable, cfgMigrada, entradaPara, tokenDeEntorno, ghAuthToken, caduca } from './credenciales.mjs';
 import { ghHost } from './forjas/github.mjs';
-import { api } from './forjas/gitlab.mjs';
+import { api, apiAll } from './forjas/gitlab.mjs';
 
 const low = (s) => String(s || '').toLowerCase();
 const nombreForja = (forja) => (forja === 'gitlab' ? 'GitLab' : 'GitHub');
@@ -127,11 +127,16 @@ const mensajeSinSesion = () => 'No he encontrado ninguna sesión de git y no hay
 async function destinosDe({ forja, host, token }, fetchImpl) {
   try {
     if (forja === 'gitlab') {
-      const r = await api(host, token, 'groups?min_access_level=30&per_page=100', { fetchImpl });
-      return r.ok && Array.isArray(r.body) ? r.body.map((g) => g.full_path) : [];
+      return ((await apiAll(host, token, 'groups?min_access_level=30', { fetchImpl })) || []).map((g) => g.full_path);
     }
-    const r = await ghHost(token, host, '/user/orgs?per_page=100', {}, fetchImpl);
-    return r.ok && Array.isArray(r.body) ? r.body.map((o) => o.login) : [];
+    const orgs = [];
+    for (let page = 1; page <= 10; page++) {
+      const r = await ghHost(token, host, `/user/orgs?per_page=100&page=${page}`, {}, fetchImpl);
+      if (!r.ok || !Array.isArray(r.body)) break;
+      orgs.push(...r.body.map((o) => o.login));
+      if (r.body.length < 100) break;
+    }
+    return orgs;
   } catch { return []; }
 }
 

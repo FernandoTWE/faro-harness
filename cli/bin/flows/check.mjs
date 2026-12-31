@@ -232,8 +232,14 @@ async function flujoCheck(auth, org, cfg, catalogo, esOwner, ctx = null) {
       // una adopción que murió tras crear el repo): sin 'develop' remota, fijar el default falla.
       // ORDEN OBLIGATORIO: subir main → subir develop → fijar default=develop → borrar master remota
       // (GitHub no deja borrar la rama que es default, de ahí que el borrado vaya el último).
-      const ramasRemotas = await gh(auth.token, `/repos/${orgSrv}/${repoSrv}/branches?per_page=100`);
-      const nombresRem = (ramasRemotas.ok && Array.isArray(ramasRemotas.body)) ? ramasRemotas.body.map((b) => b.name) : null;
+      // Todas las páginas: con más de 100 ramas, main o develop podían quedar fuera y darse por ausentes.
+      let nombresRem = [];
+      for (let page = 1; nombresRem; page++) {
+        const r = await gh(auth.token, `/repos/${orgSrv}/${repoSrv}/branches?per_page=100&page=${page}`);
+        if (!r.ok || !Array.isArray(r.body)) { nombresRem = null; break; }
+        nombresRem.push(...r.body.map((b) => b.name));
+        if (r.body.length < 100) break;
+      }
       if (nombresRem === null) item('aviso', 'ramas en servidor', 'no pude listarlas — omito la sincronización');
       else {
         const faltanRem = [principal, 'develop'].filter((b) => !nombresRem.includes(b));

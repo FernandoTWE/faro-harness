@@ -36,7 +36,7 @@ Proceso:
    - **Contexto** (C4 nivel 1): diagrama Mermaid del worker y sus actores/sistemas externos (otros workers por RPC, integraciones externas, etc.).
    - **Contenedores**: diagrama Mermaid del worker + bindings (D1/KV/R2/AI/Vectorize/service bindings) y entornos (dev/prod).
    - **Según el TIPO**:
-     - **back-API**: **referencia de endpoints** en tabla — método · ruta · request (esquema zod/OpenAPI) · response · auth · errores. Deriva del OpenAPI/chanfana o de los handlers+zod. Añade un **sequenceDiagram** Mermaid de un flujo clave (request → bindings → respuesta). Si faltan esquemas/validación, señálalo y propón cómo generarlos bien (zod + chanfana para OpenAPI automático).
+     - **back-API**: **referencia de endpoints** en tabla — método · ruta · request (esquema zod/OpenAPI) · response · auth · errores. Deriva del OpenAPI/chanfana o de los handlers+zod. Añade un **sequenceDiagram** Mermaid de un flujo clave (request → bindings → respuesta). Si faltan esquemas/validación, señálalo y propón cómo generarlos bien (zod + chanfana para OpenAPI automático). Si existe `openapi.yaml`, contrástalo con `harness.js contract` y no documentes a mano lo que ya dice.
      - **back-proceso** (cron/queue/workflow): **triggers** (schedule/cola/pasos) y su **efecto**; **flowchart** Mermaid del proceso.
      - **front**: rutas/páginas/componentes y su relación con el back (RPC).
    - **Flujo de datos**: `flowchart` Mermaid; marca dónde hay **datos personales** (enlaza a `faro/docs/compliance/` si aplica RGPD) y dónde interviene **IA**.

@@ -94,3 +94,14 @@ test('fuera de un repo git: cae a cwd sin reventar (comportamiento previo intact
   const j = JSON.parse(r.stdout);
   assert.strictEqual(j.fases.length, 2, r.stdout);
 });
+
+test('un .git sin HEAD en una carpeta superior no se toma por la raiz', () => {
+  const top = tmp('root-git-falso');
+  fs.mkdirSync(path.join(top, '.git'));
+  const dir = path.join(top, 'proyecto');
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'ESTADO.md'), ESTADO);
+  const r = correr(['estado-json'], dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(JSON.parse(r.stdout).fases.length, 2, r.stdout);
+});

@@ -132,6 +132,7 @@ Antes de colocar un artefacto, decide su **ROL**:
 
 Todo artefacto NO-markdown (DBML/SQL de esquema, JSON de n8n, YAML OpenAPI, CSV/XLSX de ejemplo, payloads) es un **ANEXO de un documento controlado — nunca huerfano**: siempre existe UN documento .md con doc_id que lo explica, lo referencia por ruta y responde por el (su "documento propietario").
 
+- **Idioma**: el documento va en español; los nombres DENTRO del anexo (tablas, columnas, rutas, campos, operationId) van en ingles, porque son codigo. `harness.js naming` y `harness.js contract` lo comprueban.
 - **Ubicacion segun su naturaleza**:
   - Se IMPORTA o EJECUTA en un sistema (workflow n8n, migracion SQL aplicable) → carpeta tecnica raiz: `faro/flows/` (1:1 con su documento MAN en `faro/docs/operaciones/`).
   - Es CONTRATO, MODELO o REFERENCIA (schema DBML, OpenAPI, payload de ejemplo) → junto a su documento propietario, en la misma carpeta tematica de `faro/docs/` (ej. `faro/docs/integraciones/postgress/modelo-schema.dbml`).
