@@ -2840,6 +2840,10 @@ function cmdValidate() {
   // CI que gasta minutos de mas (cancelar superados, borradores): aviso, nunca bloquea.
   try { ciAhorro().avisos(ROOT, { borrador: CFG_FLUJO.borrador === true }).forEach((w) => flowWarns.push(`[ci] ${w}`)); } catch { /* el aviso es opcional */ }
   try { generadosCi().avisos(ROOT, RAMA_PRINCIPAL).forEach((w) => flowWarns.push(w)); } catch { /* el aviso es opcional */ }
+  // Nombres en ingles y estandares de base de datos: solo lo que anade la rama, nunca bloquea.
+  try { const b = hexagonalBaseRef(); if (b) require('./lib/naming-cli.js').warnings(ROOT, b.ref).forEach((w) => flowWarns.push(w)); } catch { /* el aviso es opcional */ }
+  // Contrato OpenAPI tocado por la rama: definicion, base de datos y cambios incompatibles.
+  try { const b = hexagonalBaseRef(); if (b) require('./lib/api-contract-cli.js').warnings(ROOT, b.ref).forEach((w) => flowWarns.push(w)); } catch { /* el aviso es opcional */ }
   try { if (require('./lib/worktrees.js').gitignoreFalta(ROOT)) flowWarns.push('[worktrees] falta .claude/worktrees/ en el .gitignore: node harness.js worktrees --ignorar'); } catch { /* el aviso es opcional */ }
   // Claves del gestor que ya no se usan (#218): un aviso, nunca un fallo.
   gestorAntiguoLines().forEach((w) => flowWarns.push(`[gestor] ${w.replace(/^ⓘ /, '')}`));
@@ -5216,7 +5220,18 @@ function hexagonalRenombrar(bases, aplicar, json) {
   console.log('Revisa el diff (git status / git diff -M) y haz commit.');
 }
 
+// harness.js naming [--all] [--json]: nombres en espanol en codigo y base de datos, y estandares del esquema.
+function cmdNaming(args = process.argv.slice(3)) {
+  const naming = require('./lib/naming-cli.js');
+  const base = (hexagonalBaseRef() || {}).ref || null;
+  if (args.includes('--json')) { console.log(JSON.stringify(naming.inspect(ROOT, { base }), null, 2)); return; }
+  console.log(naming.report(ROOT, { base, all: args.includes('--all') }).join('\n'));
+}
+
 function cmdContrato() {
+  // Con OpenAPI, el contrato es ese fichero: se comprueba entero. La tabla de los docs, si la hay, va despues.
+  const lineas = require('./lib/api-contract-cli.js').report(ROOT, { base: (hexagonalBaseRef() || {}).ref || null });
+  if (lineas.length) console.log(lineas.join('\n'));
   if (require('./lib/apps.js').esMonorepo(ROOT)) {
     contratoPorApp(process.argv.slice(3).find((x) => !x.startsWith('-')));
     return;
@@ -5233,7 +5248,10 @@ function cmdContrato() {
   } catch { /* sin doc de arquitectura */ }
   try { docs.push({ rel: 'ARCHITECTURE.md', texto: fs.readFileSync(path.join(ROOT, 'ARCHITECTURE.md'), 'utf8') }); } catch { /* no existe */ }
 
+  // Ya contrastado con OpenAPI y sin endpoints en los docs: repetirlo diria que falta documentarlo todo.
+  if (lineas.length && !require('./lib/contrato.js').endpointsDocumentados(docs.map((d) => d.texto).join('\n')).length) return;
   informarContrato(docs, codigoDeSrc(''), 'src/');
+  if (!lineas.length) console.log('ℹ Sin contrato OpenAPI: con docs/openapi.yaml tambien se comprueban tipos, errores, base de datos y cambios incompatibles.');
 }
 
 // El codigo de <base>/src (base '' = la raiz), y solo lo que puede registrar rutas. Sin recursion
@@ -5753,7 +5771,8 @@ else if (cmd === 'atomico' || cmd === 'atomicidad') cmdAtomico();
 else if (cmd === 'codigo' || cmd === 'salud') cmdCodigo();
 // contrato: ¿lo que el codigo EXPONE sigue siendo lo que el documento dice que expone? Avisa, no
 // bloquea: una deriva puede ser deliberada, y como gate se sortearia borrando la linea del documento.
-else if (cmd === 'contrato') cmdContrato();
+else if (cmd === 'contract' || cmd === 'contrato') cmdContrato();
+else if (cmd === 'naming') cmdNaming();
 else if (cmd === 'hexagonal') cmdHexagonal();
 else if (cmd === 'calidad') cmdCalidad();
 else if (cmd === 'despliegue') cmdDespliegue();
@@ -5779,4 +5798,4 @@ else if (cmd === 'ci') cmdCi();
 else if (cmd === 'gates' || cmd === 'infra' || cmd === 'deps') { const c = codeMod(); if (!c) { console.log('Falta .claude/hooks/code.js (capa de codigo).'); process.exit(1); } cmd === 'gates' ? c.cmdGates(opcionesGates()) : cmd === 'infra' ? c.cmdInfra() : c.cmdDeps(); }
 else if (cmd === 'stats') cmdStats();
 else if (cmd === 'status-line') cmdStatusLine();
-else if (cmd) { console.error(`harness.js: subcomando desconocido '${cmd}'. Usa uno de: session|status · estado · prompt-context · validate · informe-semanal · specs · ramas · sincronizar · rama|branch · pr crear|listo · forge|forja · atomico|atomicidad · codigo|salud · contrato · ci · calidad · exigir-pipeline · proteger · renombrar · hito · tiempo · enlazar · miembro · pr ver|aprobar|mergear · pr · role · terminar · consolidar · release · publicar · pendientes · apps · codeowners · ficha · tarea · resumen-json · estado-indice · ir · refs · tdd-pre|tdd-post|tdd-stop · tdd-revisar · tests-dominios · procesos · worktrees · grafo · recursos · monorepo · app nueva · gh · auth · gates|infra|deps · despliegue · local · onepager · reporte-negocio · estado-json · docgen · docref · tipo · plantilla · clave · identity · approvers · equipo|team · asignar-tarea|asignar · ampliar-tarea|ampliar · campos-tarea|campos · mover-tarea|mover · cerrar-tarea|cerrar · reparar-tarea · mis-tareas|mis-issues · descartar-tarea|descartar · stats · planificacion.`); process.exit(2); }
+else if (cmd) { console.error(`harness.js: subcomando desconocido '${cmd}'. Usa uno de: session|status · estado · prompt-context · validate · informe-semanal · specs · ramas · sincronizar · rama|branch · pr crear|listo · forge|forja · atomico|atomicidad · codigo|salud · contract|contrato · naming · ci · calidad · exigir-pipeline · proteger · renombrar · hito · tiempo · enlazar · miembro · pr ver|aprobar|mergear · pr · role · terminar · consolidar · release · publicar · pendientes · apps · codeowners · ficha · tarea · resumen-json · estado-indice · ir · refs · tdd-pre|tdd-post|tdd-stop · tdd-revisar · tests-dominios · procesos · worktrees · grafo · recursos · monorepo · app nueva · gh · auth · gates|infra|deps · despliegue · local · onepager · reporte-negocio · estado-json · docgen · docref · tipo · plantilla · clave · identity · approvers · equipo|team · asignar-tarea|asignar · ampliar-tarea|ampliar · campos-tarea|campos · mover-tarea|mover · cerrar-tarea|cerrar · reparar-tarea · mis-tareas|mis-issues · descartar-tarea|descartar · stats · planificacion.`); process.exit(2); }
