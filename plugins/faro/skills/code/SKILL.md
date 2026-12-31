@@ -63,6 +63,17 @@ una pantalla) **antes de escribir código**:
   Esta tabla es la que luego lee `revisor-code` para verificar trazabilidad — no la omitas ni la
   reduzcas a "hay tests".
 
+**Cómo se valida (vale para los dos niveles).** Quien escribe el código no decide si está bien: lo decide
+una comprobación pequeña e independiente que la persona sí puede leer.
+- **Especificación antes que código, y corta.** En cada frontera (API, caso de uso, tabla) escribe qué
+  exige a quien llama y qué garantiza a cambio. Es lo que revisa la persona; si no cabe en unas líneas, parte la pieza.
+- **Prueba que la prueba falla.** Rompe a propósito lo que protege y comprueba que se pone en rojo. Una
+  comprobación que nunca se ha visto fallar no demuestra nada.
+- **Sin huecos callados.** Un `skip`, un `any`, un lint desactivado o un mock de lo que se prueba se
+  declara con su motivo; no cuenta como cubierto.
+- **Tres palabras distintas:** *comprobado* (hay una ejecución que lo demuestra), *supuesto* (se confía: un
+  servicio externo, una librería) y *sin comprobar*. Al terminar, di las tres; «todo validado» no es un resultado.
+
 Si el usuario ajusta algo, incorpora y re-presenta. **Sin su OK no se scaffoldea.**
 
 ## 3 · SCAFFOLDEA con arquitectura sólida
@@ -142,11 +153,13 @@ Genera **`ARCHITECTURE.md` en la raíz** (en un monorepo, en la carpeta de la ap
 # Arquitectura — <proyecto>
 ## Mapa de módulos          ← cada módulo: UNA línea de responsabilidad + su carpeta
 ## Invariantes               ← reglas que NUNCA se rompen (p. ej. "dominio no importa de infraestructura")
+## Supuestos                 ← lo que se da por cierto sin comprobarlo (contratos de terceros, límites de un proveedor)
 ## Dónde va cada cosa        ← "¿un helper nuevo? → shared/·  ¿un endpoint? → entrypoints/ + un caso de uso en <context>/application/"
-## Convenciones              ← naming, errores, validación de entrada, logging
+## Convenciones              ← nombres en INGLÉS (código, ficheros, API y base de datos), errores, validación de entrada, logging
 ## Estándares                ← los CONTRATOS del sistema, según lo que sea:
-##   · API: estilo (REST/RPC), formato de error ÚNICO, versionado, contrato OpenAPI si expone API
-##   · Datos: esquema/migraciones, validación en el borde (zod/pydantic o equivalente)
+##   · API: estilo (REST/RPC), formato de error ÚNICO, versionado; si expone API, el contrato es `docs/openapi.yaml` y es la FUENTE: primero se cambia él
+##   · Datos: esquema/migraciones, validación en el borde (zod/pydantic o equivalente); tablas en plural y snake_case,
+##     claves foráneas `<singular>_id`, `created_at`/`updated_at`, sin palabras reservadas
 ##   · Seguridad: authn/authz dónde se decide, secretos NUNCA en código, inputs siempre validados
 ##   · (lo que aplique al proyecto: eventos, jobs, i18n… — estándar declarado = estándar exigible)
 ## Testing                   ← librería, niveles, cómo correr, umbral de cobertura acordado
@@ -165,6 +178,8 @@ Genera **`ARCHITECTURE.md` en la raíz** (en un monorepo, en la carpeta de la ap
 La sección `## Hexagonal` es lo que convierte la arquitectura en un gate: `node "${CLAUDE_PLUGIN_ROOT}/hooks/harness.js" hexagonal` la contrasta con los imports reales (JS/TS y Python) y `validate --gates` bloquea si se rompe. Sin ella, `validate` solo avisa (un paquete del monorepo sin ella es una pieza técnica y no se juzga). En un repo que ya tenía código, `harness.js hexagonal --plan` propone la sección y los pasos de migración a partir de lo que hay, y `harness.js hexagonal --renombrar [--aplicar]` pasa al inglés las carpetas y la declaración que estén en español.
 
 Regla para TODO el trabajo posterior en el repo: **si un cambio altera el mapa (módulo nuevo, límite movido), el mismo cambio actualiza ARCHITECTURE.md** — un manifiesto desactualizado es peor que ninguno. Los agentes/skills de código lo leen ANTES de tocar `src/`.
+
+**Nombres en inglés y contrato, comprobados.** `harness.js naming` detecta palabras en español en código, tablas y columnas, y faltas a esos estándares; `harness.js contract` contrasta el OpenAPI con las rutas, con la base de datos y con la versión de la rama principal (cambios incompatibles). `validate` avisa solo de lo que añade la rama. Lo heredado no se renombra de paso: una columna con datos exige su propia migración, y un campo público, una versión nueva. Un término de negocio sin traducción razonable va a `naming.allow` en `faro/config.json`.
 
 Este manifiesto cumple el papel de la **"constitution" del spec-driven de industria** (GitHub Spec Kit): los invariantes + estándares son los principios no negociables que cada cambio posterior respeta — y en FARO cada capacidad nueva entra por el ciclo ya existente (`/faro:cambio` → proposal → tasks → `/faro:aplicar`), nunca improvisada.
 

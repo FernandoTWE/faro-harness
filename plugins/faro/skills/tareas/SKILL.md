@@ -135,6 +135,11 @@ silencioso.
 alguna fase — muévela primero y ciérrala después. `harness.js cerrar-tarea <N>` lo exige. Lo que no
 se va a hacer no es un cierre por completado: eso es `descartar-tarea <N> "<motivo>"`.
 
+**Buscar, reabrir y corregir** (igual en GitHub y GitLab): `harness.js issue list [--state open|closed|all]
+[--label <a,b>] [--assignee <login>] [--search "<texto>"]`, `issue reopen <N> ["<motivo>"]` (si el fallo vuelve,
+se reabre la original en vez de duplicarla), `issue close <N>` (la misma regla del Backlog) e
+`issue edit <N> [--title …] [--add-label …] [--remove-label …] [--assignee <login>|none]`.
+
 
 ## Hitos, cierre forzoso, tiempo y enlaces
 
