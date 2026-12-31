@@ -57,6 +57,12 @@ test('repoDeRuta: raiz del repo que contiene la ruta, tambien si la ruta aun no 
   assert.strictEqual(A.repoDeRuta(path.join(SINGIT, 'x.txt')) , null);
 });
 
+test('repoDeRuta: una carpeta .git sin HEAD no es un repo', () => {
+  const fake = path.join(SINGIT, 'fake');
+  fs.mkdirSync(path.join(fake, '.git'), { recursive: true });
+  assert.strictEqual(A.repoDeRuta(path.join(fake, 'x.txt')), null);
+});
+
 test('mismoRepo compara el git-common-dir: un worktree es el mismo repo, otro repo no', () => {
   assert.strictEqual(A.mismoRepo(PROPIO, WT), true);
   assert.strictEqual(A.mismoRepo(path.join(WT, 'x'), PROPIO), true);

@@ -206,3 +206,14 @@ test('guardar: tmp unico, sin restos y sin tocar un .tmp ajeno', () => {
   assert.strictEqual(I.guardar(d, ind), false);
   assert.deepStrictEqual(fs.readdirSync(path.dirname(p)).filter((n) => n.includes('.tmp-')), []);
 });
+
+test('fuera de un repo el indice no se escribe en .git, que crearia un repo falso', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'faro-no-repo-'));
+  try {
+    assert.ok(!I.rutaIndice(d).startsWith(d), I.rutaIndice(d));
+    fs.mkdirSync(path.join(d, '.git'));
+    assert.ok(!I.rutaIndice(d).startsWith(d), 'una carpeta .git sin HEAD tampoco es un repo');
+    fs.writeFileSync(path.join(d, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    assert.ok(I.rutaIndice(d).startsWith(path.join(d, '.git')));
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

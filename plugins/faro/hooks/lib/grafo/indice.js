@@ -8,6 +8,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
@@ -28,7 +29,14 @@ const posix = (p) => p.split(path.sep).join('/');
 /** Ruta absoluta del indice: faro/.cache/grafo.json (layout faro) o .git/faro-grafo.json (legado). */
 function rutaIndice(root) {
   if (detectarLayout(root) !== 'legado') return path.join(root, 'faro', '.cache', 'grafo.json');
+  // Fuera de un repo NO se escribe en .git: crearlo convertiria la carpeta (p. ej. la personal) en un repo falso.
+  if (!hasRepo(root)) return path.join(os.tmpdir(), 'faro-grafo', sha1(path.resolve(root)).slice(0, 16), 'faro-grafo.json');
   return path.join(gitDir(root), 'faro-grafo.json');
+}
+/** ¿`root` tiene un .git de verdad? Fichero (worktree o submodulo) o carpeta con HEAD. */
+function hasRepo(root) {
+  const p = path.join(root, '.git');
+  try { return fs.statSync(p).isFile() || fs.existsSync(path.join(p, 'HEAD')); } catch { return false; }
 }
 
 // .git es un directorio, o (worktree/submodulo) un fichero 'gitdir: <ruta>', absoluta o relativa a root.
